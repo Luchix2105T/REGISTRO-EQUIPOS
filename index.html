@@ -99,9 +99,9 @@
     }
     video { width: 100%; display: block; max-height: 60vh; object-fit: cover; }
     .scan-guide {
-      position: absolute; top: 50%; left: 5%; right: 5%; height: 36%;
+      position: absolute; top: 50%; left: 5%; right: 5%; height: 34%;
       transform: translateY(-50%); border: 3px solid #10b981;
-      border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+      border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.48);
       pointer-events: none;
     }
     .scan-line {
@@ -113,7 +113,7 @@
       max-width: 540px; width: 100%; margin: 0 auto;
     }
 
-    /* ALERTAS Y CHIPS DE APOYO */
+    /* ALERTAS Y CHIPS */
     .alert {
       padding: 11px; border-radius: 9px; font-weight: 700; font-size: 0.9rem;
       margin-bottom: 10px; display: none;
@@ -197,7 +197,7 @@
   <div class="field-block">
     <div class="block-header">
       <span>🔍 3. Número de Serie (Fábrica)</span>
-      <span style="font-size:0.75rem; color:#10b981;">Autocompleta Marca/Modelo</span>
+      <span style="font-size:0.75rem; color:#10b981;">Solo captura Serial / S/N</span>
     </div>
     <input type="text" id="serie" placeholder="Escanea o escribe la serie" oninput="onSerieInput()" />
     <div class="grid-3">
@@ -218,7 +218,7 @@
   <div id="alert-auto" class="alert alert-ok"></div>
   <div id="alert-ocr" class="alert alert-info"></div>
 
-  <!-- 4. DATOS DEL EQUIPO CON BOTONES DE APOYO EDITABLES -->
+  <!-- 4. DATOS DEL EQUIPO -->
   <div class="card">
     <div class="block-header"><span>💻 4. Datos del Equipo (Editable)</span></div>
     
@@ -235,7 +235,6 @@
     </div>
     <input type="text" id="equipo" placeholder="EQUIPO" oninput="updateHelperChips()" />
 
-    <!-- APOYO RÁPIDO DE MARCA -->
     <label>MARCA (Toque rápido o edite):</label>
     <div class="chips" id="marca-chips">
       <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
@@ -248,7 +247,6 @@
     </div>
     <input type="text" id="marca" placeholder="MARCA" oninput="updateHelperChips()" />
 
-    <!-- APOYO RÁPIDO DE MODELO -->
     <label>MODELO (Sugerencias según equipo/marca, editable):</label>
     <div class="chips" id="modelo-chips"></div>
     <input type="text" id="modelo" placeholder="MODELO" />
@@ -288,12 +286,12 @@
   </div>
   
   <div style="text-align:center; color:#cbd5e1; font-size:0.85rem; margin:6px 0;" id="cam-hint">
-    Enciende la 🔦 Linterna si está oscuro. Centra la etiqueta en el cuadro verde.
+    Encuadra dentro del recuadro verde la línea que dice <b>Serial / S/N</b> o el código patrimonial.
   </div>
   
   <div class="cam-actions">
     <button type="button" class="btn btn-purple" id="btn-snap-ocr" onclick="captureFrameForOCR()">
-      📸 Tomar Foto y Leer Texto
+      📸 Tomar Foto y Extraer
     </button>
     <button type="button" class="btn btn-red" onclick="closeCamera()">✖ Cerrar</button>
   </div>
@@ -327,7 +325,6 @@
     "DIRECCION GENERAL DE ADMINISTRACION (DGA)": ["CONTABILIDAD", "TESORERIA", "ABASTECIMIENTO", "SERVICIOS GENERALES", "RECURSOS HUMANOS", "INVERSIONES"]
   };
 
-  // CATÁLOGO DE MODELOS FRECUENTES POR EQUIPO (BOTONES DE APOYO EDITABLES)
   const COMMON_MODELS = {
     "PANTALLA": ["S24D400GAL", "C24-40", "D22238FD0", "HSD-0131-K", "HP P22H G4", "HP P24 G5", "V214A", "E233"],
     "CPU": ["HP PRO SFF 400 G9", "HP ELITE SFF 800 G9", "HP PRODESK 600 G4 SFF", "HP PRODESK 400 G7", "THINKCENTRE M73"],
@@ -374,7 +371,6 @@
     "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
   ]);
 
-  // REGLAS DE AUTOCOMPLETADO CON TOLERANCIA A LECTURAS OCR (EJ: V9- O Y9-)
   const SERIES_PATTERNS = [
     { prefixes: ["0WUX", "OWUX"], equipo: "PANTALLA", marca: "SAMSUNG", models: ["S24D400GAL"] },
     { prefixes: ["3CM"], equipo: "PANTALLA", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
@@ -399,8 +395,11 @@
     { prefixes: ["QTUF"], equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
   ];
 
-  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v4") || "[]");
-  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v4") || "[]");
+  // PALABRAS QUE NO SON SERIES (Números de parte, modelos, certificaciones)
+  const NON_SERIAL_PREFIXES = ["8Y974", "9E66", "5D11K", "LS24D", "63DC-", "CA03", "RUC", "20300", "210164"];
+
+  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v5") || "[]");
+  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v5") || "[]");
   let cloudRecords = [];
   let mediaStream = null;
   let videoTrack = null;
@@ -440,12 +439,21 @@
       .trim()
       .toUpperCase()
       .replace(/^\*+|\*+$/g, "")
-      .replace(/^(S\/N|SN|SERIAL|NO\.?)[:\s-]*/i, "")
+      .replace(/^(S\/N|SN|SERIAL\s*(?:NUMBER|NO\.?)?|N[°º]\s*SERIE)[:\s.-]*/i, "")
       .trim();
   }
 
   function onSerieInput() {
-    const clean = sanitizeCode(document.getElementById("serie").value);
+    let clean = sanitizeCode(document.getElementById("serie").value);
+    // Correcciones inteligentes de OCR en prefijos conocidos
+    if (clean.startsWith("OWUX")) {
+      clean = "0WUX" + clean.slice(4);
+      document.getElementById("serie").value = clean;
+    } else if (clean.startsWith("Y9-")) {
+      clean = "V9-" + clean.slice(3);
+      document.getElementById("serie").value = clean;
+    }
+
     const autoBox = document.getElementById("alert-auto");
     autoBox.style.display = "none";
 
@@ -454,7 +462,7 @@
         setEquipo(rule.equipo);
         setMarca(rule.marca);
         document.getElementById("modelo").value = rule.models[0];
-        autoBox.textContent = `✨ Autocompletado: ${rule.equipo} ${rule.marca} → ${rule.models[0]} (puedes editarlo abajo)`;
+        autoBox.textContent = `✨ Serie reconocida → ${rule.equipo} ${rule.marca} | Modelo: ${rule.models[0]}`;
         autoBox.style.display = "block";
         break;
       }
@@ -478,7 +486,6 @@
     updateHelperChips();
   }
 
-  // MUESTRA CHIPS DE MODELOS SUGERIDOS SEGÚN EL EQUIPO ELEGIDO (PARA TOCAR Y EDITAR FÁCIL)
   function updateHelperChips() {
     const eq = document.getElementById("equipo").value.trim().toUpperCase();
     const modContainer = document.getElementById("modelo-chips");
@@ -529,7 +536,6 @@
     }
   }
 
-  // CÁMARA EN VIVO CON LINTERNA PARA TODOS LOS MODOS (BARRAS, QR Y FOTO OCR)
   async function openCamera(field, mode) {
     activeField = field;
     activeMode = mode;
@@ -539,16 +545,16 @@
     torchBtn.classList.remove("on");
 
     const modeLabels = {
-      barcode: "📊 Lector Barras",
-      qr: "📱 Lector QR",
-      photo: "📸 Modo Foto OCR"
+      barcode: "📊 Barras",
+      qr: "📱 QR",
+      photo: "📸 Foto Precisa"
     };
     document.getElementById("cam-title").textContent =
-      `${modeLabels[mode]} → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE'}`;
-    document.getElementById("cam-hint").textContent =
-      mode === "photo"
-        ? "Enciende la 🔦 Linterna si está oscuro y pulsa '📸 Tomar Foto y Leer Texto'."
-        : "Apunta al código o pulsa '📸 Tomar Foto y Leer Texto' si no enfoca.";
+      `${modeLabels[mode]} → ${field === 'patrimonial' ? 'CÓD. PATRIMONIAL' : 'NÚMERO DE SERIE'}`;
+    document.getElementById("cam-hint").innerHTML =
+      field === "serie"
+        ? "Encuadra en el cuadro verde donde dice <b>Serial No. / S/N</b> y pulsa <b>📸 Tomar Foto</b>."
+        : "Encuadra el sticker <b>UNPRG (XXXXX-XX)</b> dentro del cuadro verde y pulsa <b>📸 Tomar Foto</b>.";
 
     document.getElementById("camera-modal").style.display = "flex";
     const video = document.getElementById("cam-video");
@@ -565,7 +571,6 @@
       videoTrack = mediaStream.getVideoTracks()[0];
       await video.play();
 
-      // Si es modo Barras o QR, inicia escaneo automático continuo mientras tienes la cámara abierta
       if (mode !== "photo") {
         scanLoopActive = true;
         let nativeDetector = null;
@@ -614,7 +619,6 @@
     }
   }
 
-  // ENCENDER / APAGAR LINTERNA DEL CELULAR EN CUALQUIER MODO
   async function toggleTorch() {
     if (!videoTrack) return;
     const btn = document.getElementById("btn-torch");
@@ -626,7 +630,7 @@
       btn.textContent = torchEnabled ? "🔦 Linterna ON" : "🔦 Linterna OFF";
       btn.classList.toggle("on", torchEnabled);
     } catch (e) {
-      alert("Tu navegador o cámara no permite activar el flash desde la web.");
+      alert("Tu navegador no permite activar el flash desde la web.");
       torchEnabled = false;
     }
   }
@@ -658,128 +662,166 @@
     }
   }
 
-  // CAPTURA FOTO EN ALTA RESOLUCIÓN (CON LINTERNA SI LA ENCENDISTE) Y LEE TEXTO + MARCA + MODELO
+  // RECORTE INTELIGENTE DEL RECUADRO VERDE PARA PRECISAR EXACTAMENTE LO ENCUADRADO
   function captureFrameForOCR() {
     const video = document.getElementById("cam-video");
     const canvas = document.getElementById("ocr-canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+
+    // Recortar la franja central (donde está el recuadro verde) para ignorar textos basura alrededor
+    const cropX = Math.floor(vw * 0.05);
+    const cropY = Math.floor(vh * 0.25);
+    const cropW = Math.floor(vw * 0.90);
+    const cropH = Math.floor(vh * 0.50);
+
+    canvas.width = cropW;
+    canvas.height = cropH;
+    canvas.getContext("2d").drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
     playBeep(750, 90);
+    const target = activeField;
     closeCamera();
-    runIntelligentOCR(canvas, activeField);
+    runTargetedOCR(canvas, target);
   }
 
-  async function runIntelligentOCR(sourceCanvas, targetField) {
+  async function runTargetedOCR(sourceCanvas, targetField) {
     const ocrBox = document.getElementById("alert-ocr");
-    ocrBox.textContent = "⏳ Leyendo etiqueta (buscando serie, marca y modelo)...";
+    ocrBox.textContent = targetField === "serie"
+      ? "⏳ Buscando exclusivamente el Número de Serie (Serial / S/N)..."
+      : "⏳ Buscando exclusivamente el Código Patrimonial UNPRG...";
     ocrBox.style.display = "block";
 
     try {
-      let extracted = await extractFromCanvas(sourceCanvas);
-      if (!extracted.found) {
+      let result = await extractTargetedData(sourceCanvas, targetField);
+      if (!result.found) {
         const rotated = rotateCanvas180(sourceCanvas);
-        const retry = await extractFromCanvas(rotated);
-        if (retry.found) extracted = retry;
+        const retry = await extractTargetedData(rotated, targetField);
+        if (retry.found) result = retry;
       }
 
-      if (extracted.patrimonial) {
-        document.getElementById("cod-patrimonial").value = extracted.patrimonial;
-      }
-      if (extracted.equipo) {
-        setEquipo(extracted.equipo);
-      }
-      if (extracted.serie) {
-        document.getElementById("serie").value = extracted.serie;
-        onSerieInput(); // Dispara autocompletado por prefijo de serie
-      }
-      // Refuerzo directo por palabras clave de marca/modelo leídas en la foto
-      if (extracted.marca && !document.getElementById("marca").value) {
-        setMarca(extracted.marca);
-      }
-      if (extracted.modelo && !document.getElementById("modelo").value) {
-        document.getElementById("modelo").value = extracted.modelo;
+      if (targetField === "patrimonial") {
+        if (result.patrimonial) {
+          document.getElementById("cod-patrimonial").value = result.patrimonial;
+        }
+        if (result.equipo && !document.getElementById("equipo").value) {
+          setEquipo(result.equipo);
+        }
+        validateDuplicates();
+      } else if (targetField === "serie") {
+        if (result.serie) {
+          document.getElementById("serie").value = result.serie;
+          onSerieInput();
+        }
+        if (result.marca && !document.getElementById("marca").value) setMarca(result.marca);
+        if (result.modelo && !document.getElementById("modelo").value) document.getElementById("modelo").value = result.modelo;
+        validateDuplicates();
       }
 
-      validateDuplicates();
-
-      if (extracted.found) {
+      if (result.found) {
         playBeep(950, 140);
-        ocrBox.textContent = `✅ Foto leída: ${extracted.summary}`;
+        ocrBox.textContent = `✅ Capturado con precisión: ${result.summary}`;
       } else {
-        ocrBox.textContent = `⚠️ No se distinguió texto claro. Acerca más la cámara o usa la 🔦 Linterna.`;
+        ocrBox.textContent = targetField === "serie"
+          ? `⚠️ No se halló la etiqueta "Serial / S/N". Acerca la cámara solo a esa línea.`
+          : `⚠️ No se halló el número "XXXXX-XX". Acerca la cámara al sticker blanco UNPRG.`;
       }
     } catch (e) {
-      ocrBox.textContent = "❌ Error al analizar la imagen.";
+      ocrBox.textContent = "❌ Error al procesar la foto.";
     }
   }
 
-  async function extractFromCanvas(canvas) {
+  // EXTRACTOR DE ALTA PRECISIÓN SEPARADO POR CAMPO
+  async function extractTargetedData(canvas, targetField) {
     const res = await Tesseract.recognize(canvas, "eng+spa");
-    const text = res.data.text.toUpperCase();
-    let found = false;
-    let patrimonial = "";
-    let serie = "";
-    let equipo = "";
-    let marca = "";
-    let modelo = "";
-    let parts = [];
+    const rawText = res.data.text.toUpperCase();
+    const lines = rawText.split(/\n+/).map(l => l.trim()).filter(Boolean);
 
-    // 1. Código Patrimonial UNPRG (XXXXX-XX)
-    const patMatch = text.match(/\b0?\d{4,5}-\d{2}\b/);
-    if (patMatch) {
-      patrimonial = patMatch[0];
-      found = true;
-      parts.push(`Patrimonial: ${patrimonial}`);
+    // MODO 1: SOLO BUSCA CÓDIGO PATRIMONIAL UNPRG (XXXXX-XX)
+    if (targetField === "patrimonial") {
+      const patMatch = rawText.match(/\b0?\d{4,5}-\d{2}\b/);
+      let equipo = "";
+      if (rawText.includes("ACUMULADOR") || rawText.includes("UPS")) equipo = "UPS";
+      else if (rawText.includes("MONITOR") || rawText.includes("PANTALLA")) equipo = "PANTALLA";
+      else if (rawText.includes("CPU") || rawText.includes("DESKTOP")) equipo = "CPU";
+      else if (rawText.includes("IMPRESORA")) equipo = "IMPRESORA";
+      else if (rawText.includes("PROYECTOR")) equipo = "PROYECTOR";
+
+      if (patMatch) {
+        return {
+          found: true,
+          patrimonial: patMatch[0],
+          equipo,
+          summary: `Patrimonial: ${patMatch[0]}${equipo ? ` (${equipo})` : ""}`
+        };
+      }
+      return { found: false };
     }
 
-    // 2. Equipo impreso
-    if (text.includes("ACUMULADOR") || text.includes("UPS")) equipo = "UPS";
-    else if (text.includes("MONITOR") || text.includes("PANTALLA")) equipo = "PANTALLA";
-    else if (text.includes("CPU") || text.includes("DESKTOP")) equipo = "CPU";
-    else if (text.includes("IMPRESORA")) equipo = "IMPRESORA";
-    else if (text.includes("PROYECTOR")) equipo = "PROYECTOR";
-    if (equipo) { found = true; parts.push(`Equipo: ${equipo}`); }
+    // MODO 2: SOLO BUSCA EL NÚMERO DE SERIE REAL (IGNORANDO PRODUCT NO, MODEL, MTM, FRU, P/N)
+    let serie = "";
+    let marca = "";
+    let modelo = "";
 
-    // 3. Detección directa de Marca/Modelo en la etiqueta
-    if (text.includes("LENOVO")) { marca = "LENOVO"; found = true; }
-    else if (text.includes("SAMSUNG")) { marca = "SAMSUNG"; found = true; }
-    else if (text.includes("EPSON")) { marca = "EPSON"; found = true; }
-    else if (text.includes("FASE")) { marca = "@FASE"; found = true; }
-    else if (text.includes("HP ") || text.includes("PRO SFF")) { marca = "HP"; found = true; }
+    // Paso A: Buscar línea por línea donde diga explícitamente SERIAL o S/N
+    for (const line of lines) {
+      // Ignorar líneas de número de parte, modelo o fecha
+      if (/(?:PRODUCT|MODEL|MTM|FRU|P\/N|VERSION|TYPE|RUC|DATE|FECHA)/i.test(line)) continue;
 
-    if (text.includes("C24-40") || text.includes("C2440")) modelo = "C24-40";
-    else if (text.includes("S24D400")) modelo = "S24D400GAL";
-    else if (text.includes("400 G9")) modelo = "HP PRO SFF 400 G9";
-    else if (text.includes("800 G9")) modelo = "HP ELITE SFF 800 G9";
-    else if (text.includes("AUR-1000")) modelo = "AUR-1000-LCD-USB";
-    else if (text.includes("AUR-650")) modelo = "AUR-650-LCD-USB";
-
-    // 4. Número de Serie junto a SERIAL NUMBER / S/N
-    const snMatch = text.match(/(?:SERIAL\s*(?:NUMBER|NO\.?)?|S\/N)\s*[:.]?\s*\*?([A-Z0-9-]{6,20})\*?/);
-    if (snMatch && snMatch[1]) {
-      serie = sanitizeCode(snMatch[1]);
-      // Corrige confusión común de OCR: Y9-0PW2MK -> V9-0DW2MK si empieza con Y9-
-      if (serie.startsWith("Y9-")) serie = "V9-" + serie.slice(3);
-      found = true;
-      parts.push(`Serie: ${serie}`);
-    } else {
-      const tokens = text.split(/[\s\n:*]+/);
-      for (const tk of tokens) {
-        const cleanTk = tk.replace(/[^A-Z0-9-]/g, "");
-        if (cleanTk.length >= 7 && SERIES_PATTERNS.some(p => p.prefixes.some(pr => cleanTk.startsWith(pr)))) {
-          serie = cleanTk;
-          found = true;
-          parts.push(`Serie: ${serie}`);
+      const labelMatch = line.match(/(?:SERIAL\s*(?:NUMBER|NO\.?)?|S\/N|N[°º]\s*SERIE)\s*[:.]?\s*\*?([A-Z0-9-]{6,20})\*?/);
+      if (labelMatch && labelMatch[1]) {
+        const candidate = sanitizeCode(labelMatch[1]);
+        if (!NON_SERIAL_PREFIXES.some(bad => candidate.startsWith(bad)) && !/^\d{4,6}-\d{2}$/.test(candidate)) {
+          serie = candidate;
           break;
         }
       }
     }
 
-    if (marca) parts.push(`Marca: ${marca}`);
-    if (modelo) parts.push(`Modelo: ${modelo}`);
+    // Paso B: Si la etiqueta "Serial" estaba cortada, buscar únicamente tokens con prefijos reales de serie
+    if (!serie) {
+      const tokens = rawText.split(/[\s\n:*]+/);
+      for (const tk of tokens) {
+        const cleanTk = tk.replace(/[^A-Z0-9-]/g, "");
+        if (
+          cleanTk.length >= 7 &&
+          !NON_SERIAL_PREFIXES.some(bad => cleanTk.startsWith(bad)) &&
+          SERIES_PATTERNS.some(p => p.prefixes.some(pr => cleanTk.startsWith(pr)))
+        ) {
+          serie = cleanTk;
+          break;
+        }
+      }
+    }
 
-    return { found, patrimonial, serie, equipo, marca, modelo, summary: parts.join(" | ") };
+    // Normalizar errores típicos de lectura OCR en series
+    if (serie.startsWith("OWUX")) serie = "0WUX" + serie.slice(4);
+    if (serie.startsWith("Y9-")) serie = "V9-" + serie.slice(3);
+
+    // Detectar marca/modelo de apoyo si aparecen en la etiqueta
+    if (rawText.includes("LENOVO")) marca = "LENOVO";
+    else if (rawText.includes("SAMSUNG")) marca = "SAMSUNG";
+    else if (rawText.includes("EPSON")) marca = "EPSON";
+    else if (rawText.includes("FASE")) marca = "@FASE";
+    else if (rawText.includes("HP ") || rawText.includes("PRO SFF")) marca = "HP";
+
+    if (rawText.includes("C24-40") || rawText.includes("C2440")) modelo = "C24-40";
+    else if (rawText.includes("S24D400")) modelo = "S24D400GAL";
+    else if (rawText.includes("400 G9")) modelo = "HP PRO SFF 400 G9";
+    else if (rawText.includes("800 G9")) modelo = "HP ELITE SFF 800 G9";
+    else if (rawText.includes("AUR-1000")) modelo = "AUR-1000-LCD-USB";
+    else if (rawText.includes("AUR-650")) modelo = "AUR-650-LCD-USB";
+
+    if (serie) {
+      return {
+        found: true,
+        serie,
+        marca,
+        modelo,
+        summary: `Serie: ${serie}${marca ? ` | ${marca}` : ""}${modelo ? ` ${modelo}` : ""}`
+      };
+    }
+    return { found: false };
   }
 
   function rotateCanvas180(src) {
@@ -825,7 +867,7 @@
     }
 
     sessionRecords.unshift(rec);
-    localStorage.setItem("unprg_session_v4", JSON.stringify(sessionRecords));
+    localStorage.setItem("unprg_session_v5", JSON.stringify(sessionRecords));
     renderRecent();
 
     const status = document.getElementById("cloud-status");
@@ -846,7 +888,7 @@
       }
     } catch (e) {
       offlineQueue.push(rec);
-      localStorage.setItem("unprg_offline_v4", JSON.stringify(offlineQueue));
+      localStorage.setItem("unprg_offline_v5", JSON.stringify(offlineQueue));
       updateOfflineUI();
       status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
     }
@@ -879,7 +921,7 @@
       }
     }
     offlineQueue = pending;
-    localStorage.setItem("unprg_offline_v4", JSON.stringify(offlineQueue));
+    localStorage.setItem("unprg_offline_v5", JSON.stringify(offlineQueue));
     updateOfflineUI();
     if (offlineQueue.length === 0) {
       document.getElementById("cloud-status").textContent = "✅ Todos los pendientes subidos al Excel.";
@@ -937,5 +979,7 @@
     } catch (e) {}
   }
 </script>
+</body>
+</html>
 </body>
 </html>
