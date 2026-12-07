@@ -4,104 +4,122 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventario Patrimonial TI - UNPRG</title>
-  <!-- Librería de Códigos de Barras -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <!-- Librería OCR para leer etiquetas rayadas por foto -->
+  <!-- Motor Multi-Formato (QR + Code128 + Code39 + EAN) -->
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <!-- Motor OCR Inteligente para etiquetas difíciles/volteadas -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
+      --bg: #0b1120;
       --card: #1e293b;
+      --subcard: #131c31;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --purple: #8b5cf6;
+      --blue: #2563eb;
+      --green: #059669;
+      --amber: #d97706;
+      --purple: #7c3aed;
+      --red: #dc2626;
+      --cyan: #0891b2;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      margin: 0; padding: 14px; background: var(--bg); color: var(--text);
-      font-size: 17px; line-height: 1.4;
+      margin: 0; padding: 12px; background: var(--bg); color: var(--text);
+      font-size: 16px; line-height: 1.4;
     }
-    .container { max-width: 720px; margin: 0 auto; padding-bottom: 60px; }
+    .container { max-width: 740px; margin: 0 auto; padding-bottom: 70px; }
     header {
       display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+      border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
     }
-    h1 { font-size: 1.25rem; margin: 0; color: #38bdf8; }
-    .badge-count {
-      background: var(--primary); padding: 4px 12px; border-radius: 999px;
-      font-weight: 700; font-size: 0.95rem;
+    h1 { font-size: 1.2rem; margin: 0; color: #38bdf8; }
+    .badge {
+      background: var(--blue); padding: 4px 12px; border-radius: 999px;
+      font-weight: 700; font-size: 0.9rem;
     }
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
     }
-    .card-title {
-      font-weight: 700; font-size: 1rem; color: #e2e8f0;
-      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    .field-block {
+      background: var(--subcard); border: 1.5px solid #2d3b55;
+      border-radius: 12px; padding: 12px; margin-bottom: 14px;
     }
-    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .block-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 800; font-size: 0.95rem; color: #38bdf8; margin-bottom: 8px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     input, select {
       width: 100%; padding: 12px; border-radius: 8px; border: 2px solid var(--border);
-      background: #0f172a; color: var(--text); font-size: 1.05rem; font-weight: 600;
-      margin-bottom: 10px;
+      background: #090d16; color: var(--text); font-size: 1.05rem; font-weight: 700;
+      margin-bottom: 8px;
     }
     input:focus, select:focus { outline: none; border-color: #38bdf8; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
     .btn {
-      width: 100%; padding: 14px; border: none; border-radius: 10px;
-      font-size: 1rem; font-weight: 700; cursor: pointer; color: white;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: opacity 0.15s;
+      width: 100%; padding: 12px 10px; border: none; border-radius: 9px;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer; color: white;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      text-align: center;
     }
-    .btn:active { opacity: 0.8; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-blue { background: var(--primary); }
-    .btn-green { background: var(--success); }
-    .btn-amber { background: var(--warning); color: #0f172a; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-blue { background: var(--blue); }
+    .btn-cyan { background: var(--cyan); }
     .btn-purple { background: var(--purple); }
-    .btn-red { background: var(--danger); }
-    .btn-outline {
-      background: transparent; border: 2px solid var(--border); color: var(--text);
-      padding: 8px 12px; font-size: 0.9rem; width: auto;
+    .btn-amber { background: var(--amber); }
+    .btn-green { background: var(--green); font-size: 1.05rem; padding: 15px; }
+    .btn-red { background: var(--red); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; width: auto; background: #334155; }
+
+    /* MODAL CÁMARA EN VIVO */
+    #camera-modal {
+      display: none; position: fixed; inset: 0; background: #000;
+      z-index: 9999; flex-direction: column; justify-content: space-between; padding: 14px;
     }
-    .scan-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .ocr-box {
-      background: #172033; border: 1px dashed #64748b; border-radius: 10px;
-      padding: 10px; margin-bottom: 12px; text-align: center;
+    .cam-top { text-align: center; color: #38bdf8; font-weight: 800; font-size: 1rem; }
+    .video-wrap {
+      position: relative; width: 100%; max-width: 540px; margin: 0 auto;
+      border: 2px solid #38bdf8; border-radius: 14px; overflow: hidden; background: #111;
     }
-    #scanner-modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92);
-      z-index: 9999; flex-direction: column; padding: 14px; justify-content: center;
+    video { width: 100%; display: block; max-height: 62vh; object-fit: cover; }
+    .scan-guide {
+      position: absolute; top: 50%; left: 5%; right: 5%; height: 34%;
+      transform: translateY(-50%); border: 3px solid #10b981;
+      border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
+      pointer-events: none;
     }
-    #reader { width: 100%; max-width: 500px; margin: 0 auto; border-radius: 12px; overflow: hidden; }
-    .scanner-controls {
-      display: flex; gap: 10px; max-width: 500px; width: 100%; margin: 12px auto 0;
+    .scan-line {
+      position: absolute; top: 50%; left: 4%; right: 4%; height: 2px;
+      background: #ef4444; box-shadow: 0 0 8px #ef4444;
     }
-    .alert-box {
-      padding: 12px; border-radius: 10px; font-weight: 700; margin-bottom: 12px;
-      display: none; font-size: 0.95rem;
+    .cam-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      max-width: 540px; width: 100%; margin: 0 auto;
     }
-    .alert-duplicate { background: rgba(239, 68, 68, 0.2); border: 2px solid var(--danger); color: #fecaca; }
-    .alert-auto { background: rgba(16, 185, 129, 0.18); border: 1px solid var(--success); color: #a7f3d0; }
-    .alert-ocr { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--purple); color: #ddd6fe; }
-    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+    /* ALERTAS */
+    .alert {
+      padding: 11px; border-radius: 9px; font-weight: 700; font-size: 0.9rem;
+      margin-bottom: 10px; display: none;
+    }
+    .alert-err { background: rgba(220, 38, 38, 0.25); border: 2px solid var(--red); color: #fecaca; }
+    .alert-ok { background: rgba(5, 150, 105, 0.25); border: 1.5px solid #10b981; color: #a7f3d0; }
+    .alert-info { background: rgba(124, 58, 237, 0.25); border: 1.5px solid #a78bfa; color: #ede9fe; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .chip {
       background: #334155; color: #f8fafc; border: 1px solid #475569;
-      padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
     }
-    .chip.active { background: var(--primary); border-color: #60a5fa; }
-    .sync-status { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    .chip.active { background: var(--blue); border-color: #60a5fa; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 7px 5px; text-align: left; }
     th { color: #38bdf8; }
-    .lock-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.9rem; }
-    .lock-row input { width: 20px; height: 20px; margin: 0; }
   </style>
 </head>
 <body>
@@ -110,37 +128,25 @@
   <header>
     <div>
       <h1>📋 INVENTARIO TI - UNPRG</h1>
-      <div style="font-size: 0.82rem; color: var(--muted);">Escáner Code 128/39 + Lector OCR por Foto</div>
-    </div>
-    <span class="badge-count" id="total-badge">407 reg.</span>
-  </header>
-
-  <!-- CONEXIÓN EXCEL COMPARTIDO -->
-  <div class="card">
-    <div class="card-title">
-      <span>☁️ Excel Compartido (Google Sheets)</span>
-      <button type="button" class="btn btn-outline" onclick="toggleConfig()">Configurar</button>
-    </div>
-    <div id="config-panel" style="display:none;">
-      <label>URL de Aplicación Web (Apps Script /exec):</label>
-      <input type="url" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" />
-      <div class="grid-2">
-        <button type="button" class="btn btn-blue" onclick="saveSheetsUrl()">💾 Guardar Enlace</button>
-        <button type="button" class="btn btn-green" onclick="syncFromCloud()">🔄 Sincronizar Nube</button>
+      <div style="font-size:0.8rem; color:#10b981; font-weight:700;" id="cloud-status">
+        ☁️ Conectando a Excel Compartido...
       </div>
     </div>
-    <div class="sync-status" id="sync-status">Estado: Listo (Base local de 407 equipos cargada)</div>
-    <button type="button" id="btn-retry-offline" class="btn btn-amber" style="display:none; margin-top:8px;" onclick="flushOfflineQueue()">
-      ⏳ Subir Registros Pendientes (<span id="offline-count">0</span>)
-    </button>
-  </div>
+    <span class="badge" id="badge-total">407 reg.</span>
+  </header>
 
-  <!-- UBICACIÓN EN LOTE -->
+  <!-- COLA OFFLINE SI NO HAY SEÑAL -->
+  <button type="button" id="btn-offline" class="btn btn-amber" style="display:none; margin-bottom:12px;" onclick="flushOffline()">
+    ⏳ Subir Pendientes sin Señal (<span id="offline-num">0</span>)
+  </button>
+
+  <!-- 1. UBICACIÓN EN LOTE -->
   <div class="card">
-    <div class="card-title"><span>📍 Ubicación (Modo Lote)</span></div>
-    <div class="lock-row">
-      <input type="checkbox" id="lock-location" checked />
-      <label for="lock-location" style="margin:0; color:#f8fafc;">Fijar Facultad y Área al guardar</label>
+    <div class="block-header">
+      <span>📍 1. Ubicación (Modo Lote)</span>
+      <label style="margin:0; color:#f8fafc; font-size:0.82rem; display:flex; align-items:center; gap:5px;">
+        <input type="checkbox" id="lock-loc" checked style="width:18px; height:18px; margin:0;" /> Fijar
+      </label>
     </div>
     <div class="grid-2">
       <div>
@@ -155,121 +161,131 @@
     </div>
   </div>
 
-  <!-- ESCÁNER Y OCR -->
+  <!-- 2. BLOQUE CÓDIGO PATRIMONIAL -->
+  <div class="field-block">
+    <div class="block-header">
+      <span>🏷️ 2. Código Patrimonial UNPRG</span>
+      <span style="font-size:0.78rem; color:var(--muted);">ID #<span id="id-display">408</span></span>
+    </div>
+    <input type="hidden" id="id-equipo" value="408" />
+    <input type="text" id="cod-patrimonial" placeholder="Ej. 01307-24 o 06914-25" oninput="validateDuplicates()" />
+    <div class="grid-3">
+      <button type="button" class="btn btn-amber" onclick="openCamera('patrimonial', 'barcode')">
+        📊 Barras Pat.
+      </button>
+      <button type="button" class="btn btn-cyan" onclick="openCamera('patrimonial', 'qr')">
+        📱 QR Pat.
+      </button>
+      <button type="button" class="btn btn-purple" onclick="triggerPhotoOCR('patrimonial')">
+        📸 Foto Pat.
+      </button>
+    </div>
+    <input type="file" id="file-patrimonial" accept="image/*" capture="environment" style="display:none;" onchange="processPhotoOCR(event, 'patrimonial')" />
+  </div>
+
+  <!-- 3. BLOQUE NÚMERO DE SERIE + AUTOCOMPLETADO -->
+  <div class="field-block">
+    <div class="block-header">
+      <span>🔍 3. Número de Serie (Fábrica)</span>
+      <span style="font-size:0.75rem; color:#10b981;">Autocompleta Marca/Modelo</span>
+    </div>
+    <input type="text" id="serie" placeholder="Ej. 4CE526D247, V9-0DW2MK, X6QL036562" oninput="onSerieInput()" />
+    <div class="grid-3">
+      <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">
+        📊 Barras Serie
+      </button>
+      <button type="button" class="btn btn-cyan" onclick="openCamera('serie', 'qr')">
+        📱 QR Serie
+      </button>
+      <button type="button" class="btn btn-purple" onclick="triggerPhotoOCR('serie')">
+        📸 Foto Serie
+      </button>
+    </div>
+    <input type="file" id="file-serie" accept="image/*" capture="environment" style="display:none;" onchange="processPhotoOCR(event, 'serie')" />
+  </div>
+
+  <!-- ALERTAS DE VALIDACIÓN / AUTOCOMPLETADO / OCR -->
+  <div id="alert-dup" class="alert alert-err"></div>
+  <div id="alert-auto" class="alert alert-ok"></div>
+  <div id="alert-ocr" class="alert alert-info"></div>
+
+  <!-- 4. DATOS DEL EQUIPO (AUTOCOMPLETADOS O SELECCIÓN RÁPIDA) -->
   <div class="card">
-    <div class="card-title"><span>📷 Captura Rápida de Etiquetas</span></div>
-    <div class="scan-actions">
-      <button type="button" class="btn btn-blue" onclick="startScanner('serie')">
-        📊 Escanear SERIE
-      </button>
-      <button type="button" class="btn btn-amber" onclick="startScanner('patrimonial')">
-        🏷️ Escanear PATRIMONIAL
-      </button>
+    <div class="block-header"><span>💻 4. Datos del Equipo</span></div>
+    <div class="chips" id="equipo-chips">
+      <span class="chip" onclick="setEquipo('CPU')">CPU</span>
+      <span class="chip" onclick="setEquipo('PANTALLA')">PANTALLA</span>
+      <span class="chip" onclick="setEquipo('UPS')">UPS</span>
+      <span class="chip" onclick="setEquipo('IMPRESORA')">IMPRESORA</span>
+      <span class="chip" onclick="setEquipo('PROYECTOR')">PROYECTOR</span>
+      <span class="chip" onclick="setEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
+      <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
+      <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
     </div>
-
-    <!-- RESPALDO POR FOTO OCR PARA BARRAS RAYADAS -->
-    <div class="ocr-box">
-      <div style="font-size:0.85rem; color:#cbd5e1; margin-bottom:6px;">
-        ¿Código de barras rayado o con brillo? Toma una foto al texto impreso:
-      </div>
-      <input type="file" id="ocr-file" accept="image/*" capture="environment" style="display:none;" onchange="processOcrPhoto(event)" />
-      <button type="button" class="btn btn-purple" onclick="document.getElementById('ocr-file').click()">
-        📸 Leer Etiqueta por Foto (OCR)
-      </button>
-    </div>
-
-    <!-- ALERTAS -->
-    <div id="alert-duplicate" class="alert-box alert-duplicate"></div>
-    <div id="alert-auto" class="alert-box alert-auto"></div>
-    <div id="alert-ocr" class="alert-box alert-ocr"></div>
-
-    <!-- FORMULARIO -->
-    <div class="grid-2">
-      <div>
-        <label>ID CORRELATIVO</label>
-        <input type="number" id="id-equipo" value="408" />
-      </div>
-      <div>
-        <label>CÓD. PATRIMONIAL</label>
-        <input type="text" id="cod-patrimonial" placeholder="Ej. 05112-25 o S/N" oninput="handleInputValidation()" />
-      </div>
-    </div>
-
-    <label>NÚMERO DE SERIE (Fábrica)</label>
-    <input type="text" id="serie" placeholder="Escanea o escribe la serie" oninput="onSerieChange()" />
-
-    <label>EQUIPO (Selección rápida)</label>
-    <div class="chips-row" id="equipo-chips">
-      <span class="chip" onclick="selectEquipo('CPU')">CPU</span>
-      <span class="chip" onclick="selectEquipo('PANTALLA')">PANTALLA</span>
-      <span class="chip" onclick="selectEquipo('UPS')">UPS</span>
-      <span class="chip" onclick="selectEquipo('IMPRESORA')">IMPRESORA</span>
-      <span class="chip" onclick="selectEquipo('PROYECTOR')">PROYECTOR</span>
-      <span class="chip" onclick="selectEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
-      <span class="chip" onclick="selectEquipo('LAPTOP')">LAPTOP</span>
-      <span class="chip" onclick="selectEquipo('TECLADO')">TECLADO</span>
-    </div>
-    <input type="text" id="equipo" placeholder="Tipo de equipo" />
-
-    <div id="model-variants" class="chips-row" style="display:none;"></div>
+    <input type="text" id="equipo" placeholder="EQUIPO" />
+    <div id="variants-box" class="chips" style="display:none;"></div>
 
     <div class="grid-2">
       <div>
         <label>MARCA</label>
-        <input type="text" id="marca" placeholder="Ej. HP, SAMSUNG, @FASE" />
+        <input type="text" id="marca" placeholder="MARCA" />
       </div>
       <div>
         <label>MODELO</label>
-        <input type="text" id="modelo" placeholder="Ej. PRO SFF 400 G9" />
+        <input type="text" id="modelo" placeholder="MODELO" />
       </div>
     </div>
 
-    <button type="button" id="btn-save" class="btn btn-green" onclick="saveRecord()">
-      💾 GUARDAR EQUIPO EN INVENTARIO
+    <button type="button" id="btn-save" class="btn btn-green" onclick="saveEquipment()">
+      💾 GUARDAR EN EXCEL COMPARTIDO
     </button>
   </div>
 
-  <!-- ÚLTIMOS REGISTROS DE LA SESIÓN -->
+  <!-- ÚLTIMOS REGISTRADOS -->
   <div class="card">
-    <div class="card-title">
-      <span>📑 Nuevos Registros (<span id="session-count">0</span>)</span>
-      <button type="button" class="btn btn-outline" onclick="exportCSV()">⬇️ Descargar CSV</button>
+    <div class="block-header">
+      <span>📑 Últimos Guardados (<span id="count-session">0</span>)</span>
+      <button type="button" class="btn btn-sm" onclick="downloadCSV()">⬇️ CSV</button>
     </div>
     <div style="overflow-x:auto;">
       <table>
         <thead>
-          <tr>
-            <th>ID</th>
-            <th>Equipo</th>
-            <th>Patrimonial</th>
-            <th>Serie</th>
-            <th>Área</th>
-          </tr>
+          <tr><th>ID</th><th>Equipo</th><th>Patrimonial</th><th>Serie</th><th>Área</th></tr>
         </thead>
-        <tbody id="recent-tbody"></tbody>
+        <tbody id="tbody-recent"></tbody>
       </table>
     </div>
   </div>
 </div>
 
-<!-- MODAL DE CÁMARA ESCÁNER -->
-<div id="scanner-modal">
-  <div style="text-align:center; margin-bottom:10px; font-weight:700; color:#38bdf8;" id="scanner-label">
-    Apunta al código de barras (horizontal, 15-20 cm)
+<!-- MODAL DE CÁMARA EN VIVO MULTI-MOTOR -->
+<div id="camera-modal">
+  <div class="cam-top" id="cam-title">Escaneando...</div>
+  <div class="video-wrap">
+    <video id="cam-video" playsinline autoplay muted></video>
+    <div class="scan-guide"><div class="scan-line"></div></div>
   </div>
-  <div id="reader"></div>
-  <div class="scanner-controls">
-    <button type="button" id="btn-torch" class="btn btn-amber" onclick="toggleTorch()" style="display:none;">🔦 Linterna</button>
-    <button type="button" class="btn btn-red" onclick="stopScanner()">✖ Cerrar Cámara</button>
+  <div style="text-align:center; color:#cbd5e1; font-size:0.85rem; margin:6px 0;">
+    Centra el código dentro del recuadro verde (15-20 cm)
+  </div>
+  <div class="cam-actions">
+    <button type="button" class="btn btn-purple" onclick="captureFrameFromLiveCamera()">📸 Capturar Foto Aquí</button>
+    <button type="button" class="btn btn-red" onclick="closeCamera()">✖ Cerrar</button>
   </div>
 </div>
 
+<canvas id="ocr-canvas" style="display:none;"></canvas>
+
 <script>
-  // 1. DEPENDENCIAS Y ÁREAS UNPRG
-  const UNPRG_STRUCTURE = {
+  // ENLACE PERMANENTE DE GOOGLE APPS SCRIPT
+  const PERMANENT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbz1xYqVB_M7kufxGUmafP2xLyrpOvoa6U1Gc9wDH0S2oVmZQhOyzyOCD71oQNLmRb6t/exec";
+
+  // DEPENDENCIAS Y ÁREAS UNPRG
+  const UNPRG_AREAS = {
     "FIZ": ["SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL", "GESTIÓN ACADEMICA", "ADMINISTRACION Y CONTABILIDAD", "DECANATO", "SECRETARIA DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACIÓN", "UNIDAD DE POSTGRADO", "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL", "SALA DE SUSTENTACION", "SALA DE SESIONES", "LAB DE PRODUCTOS CARNICOS", "LAB DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL", "LABORATORIO DE NUTRICION", "LABORATORIO DE LECHERIA Y PRODUCTOS LACTEOS", "AULA 04", "AULA 05"],
     "FCCBB": ["LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LAB DE MICROBIOLOGIA A", "LAB DE MICROBIOLOGIA B", "LAB DE MICROBIOLOGIA C", "LAB DE MICROBIOLOGIA D", "LAB DE MICROBIOLOGIA E", "LABORATORIO ECOLOGIA", "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS", "LABORATORIO DE PARASITOLOGIA", "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO", "SALA COMPUTO", "SOPORTE TECNICO", "MUSEO", "OFICINA ADMINISTRATIVA", "AMBIENTE DOCENTE 08", "AMBIENTE DOCENTE 09", "AMBIENTE DOCENTE 10", "AMBIENTE DOCENTE 11", "AMBIENTE DOCENTE 12", "AMBIENTE DOCENTE 14", "AMBIENTE DOCENTE 15", "OFICINA DOCENTE 16"],
     "SECRETARIA GENERAL": ["GRADOS Y TITULOS", "TRAMITE DOCUMENTARIO", "ARCHIVO CENTRAL", "ACTAS Y CERTIFICADOS"],
+    "OFICINA DE TECNOLOGIAS DE LA INFORMACION": ["SOPORTE TECNICO", "REDES Y SERVIDORES", "DESARROLLO DE SISTEMAS", "OTI"],
     "FAG": ["DECANATO", "ADMINISTRACION", "SALA DE LECTURA", "CENTRO DE COMPUTO", "LABORATORIOS"],
     "FACEAC": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "BIBLIOTECA", "CENTRO DE COMPUTO"],
     "FACHSE": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "BIBLIOTECA", "CENTRO DE COMPUTO"],
@@ -285,12 +301,10 @@
     "RECTORADO": ["DESPACHO RECTORAL", "ESCUELA DE POSGRADO", "IMAGEN INSTITUCIONAL"],
     "VICERRECTORADO ACADEMICO": ["DESPACHO VRACAD", "SERVICIOS ACADEMICOS", "BIBLIOTECA CENTRAL", "ADMISION", "BIENESTAR UNIVERSITARIO"],
     "VICERRECTORADO DE INVESTIGACION": ["DESPACHO VRINV", "INSTITUTO DE INVESTIGACION", "INCUBADORA DE EMPRESAS"],
-    "DIRECCION GENERAL DE ADMINISTRACION (DGA)": ["CONTABILIDAD", "TESORERIA", "ABASTECIMIENTO", "SERVICIOS GENERALES", "RECURSOS HUMANOS", "INVERSIONES"],
-    "OFICINA DE TECNOLOGIAS DE LA INFORMACION": ["SOPORTE TECNICO", "REDES Y SERVIDORES", "DESARROLLO DE SISTEMAS"]
+    "DIRECCION GENERAL DE ADMINISTRACION (DGA)": ["CONTABILIDAD", "TESORERIA", "ABASTECIMIENTO", "SERVICIOS GENERALES", "RECURSOS HUMANOS", "INVERSIONES"]
   };
 
-  // 2. MUESTRA DE ÍNDICE ANTIDUPLICADOS DE TUS 407 REGISTROS INICIALES
-  // (Se complementa con localStorage y sincronización en nube)
+  // BASE INICIAL ANTIDUPLICADOS (407 REGISTROS)
   const INITIAL_PATRIMONIALS = new Set([
     "01862-25","07649-25","02450-25","01688-25","07546-25","02095-25","05903-25","01161-24","01601-24","00155-25","07593-25",
     "05928-25","01214-24","01544-24","07585-25","05858-25","00538-25","78095-18","78661-18","07580-25","78662-18","63246-12",
@@ -326,51 +340,12 @@
     "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
   ]);
 
-  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_records") || "[]");
-  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_queue") || "[]");
-  let cloudRecords = [];
-  let html5QrCode = null;
-  let currentScanTarget = "serie";
-  let torchOn = false;
-
-  // 3. INICIALIZACIÓN
-  window.onload = () => {
-    const facSelect = document.getElementById("facultad");
-    Object.keys(UNPRG_STRUCTURE).forEach(fac => {
-      const opt = document.createElement("option");
-      opt.value = fac;
-      opt.textContent = fac;
-      facSelect.appendChild(opt);
-    });
-    updateAreas();
-
-    const savedUrl = localStorage.getItem("unprg_sheets_url");
-    if (savedUrl) {
-      document.getElementById("sheets-url").value = savedUrl;
-      syncFromCloud();
-    }
-    updateNextId();
-    renderRecentTable();
-    updateOfflineBadge();
-  };
-
-  function updateAreas() {
-    const fac = document.getElementById("facultad").value;
-    const datalist = document.getElementById("areas-list");
-    datalist.innerHTML = "";
-    (UNPRG_STRUCTURE[fac] || []).forEach(area => {
-      const opt = document.createElement("option");
-      opt.value = area;
-      datalist.appendChild(opt);
-    });
-  }
-
-  // 4. REGLAS DE AUTOCOMPLETADO POR SERIE UNPRG
-  const SERIES_RULES = [
+  // REGLAS DE AUTOCOMPLETADO POR PATRÓN DE SERIE (INCLUYE TUS EQUIPOS DE LAS FOTOS)
+  const SERIES_PATTERNS = [
     { prefix: "0WUX", equipo: "PANTALLA", marca: "SAMSUNG", models: ["S24D400GAL"] },
     { prefix: "3CM", equipo: "PANTALLA", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
     { prefix: "CNC", equipo: "PANTALLA", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
-    { prefix: "63DCKAR", equipo: "PANTALLA", marca: "LENOVO", models: ["D22238FD0", "C24-40"] },
+    { prefix: "63DCKAR", equipo: "PANTALLA", marca: "LENOVO", models: ["C24-40", "D22238FD0"] },
     { prefix: "V9-", equipo: "PANTALLA", marca: "LENOVO", models: ["C24-40"] },
     { prefix: "V528", equipo: "PANTALLA", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
     { prefix: "4CE", equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
@@ -384,6 +359,7 @@
     { prefix: "BKTAR", equipo: "TECLADO", marca: "HP", models: ["TPA-L001K", "TPA-P001K", "TPA-D005K"] },
     { prefix: "BEXJ", equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
     { prefix: "7CL", equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
+    { prefix: "X6QL", equipo: "IMPRESORA", marca: "EPSON", models: ["L14150"] },
     { prefix: "XCRC", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
     { prefix: "XBJZ", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
     { prefix: "XCVD", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
@@ -391,327 +367,411 @@
     { prefix: "QTUF", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
   ];
 
-  function onSerieChange() {
-    const val = document.getElementById("serie").value.trim().toUpperCase();
-    const autoAlert = document.getElementById("alert-auto");
-    const variantsDiv = document.getElementById("model-variants");
-    autoAlert.style.display = "none";
-    variantsDiv.style.display = "none";
-    variantsDiv.innerHTML = "";
+  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v3") || "[]");
+  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v3") || "[]");
+  let cloudRecords = [];
+  let mediaStream = null;
+  let scanLoopActive = false;
+  let activeField = "serie";
+  let activeMode = "barcode";
+  let zxingReader = null;
 
-    for (const rule of SERIES_RULES) {
-      if (val.startsWith(rule.prefix)) {
-        selectEquipo(rule.equipo);
+  window.onload = () => {
+    const facSel = document.getElementById("facultad");
+    Object.keys(UNPRG_AREAS).forEach(f => {
+      const o = document.createElement("option");
+      o.value = f; o.textContent = f;
+      facSel.appendChild(o);
+    });
+    updateAreas();
+    renderRecent();
+    updateOfflineUI();
+    syncCloud();
+  };
+
+  function updateAreas() {
+    const f = document.getElementById("facultad").value;
+    const dl = document.getElementById("areas-list");
+    dl.innerHTML = "";
+    (UNPRG_AREAS[f] || []).forEach(a => {
+      const o = document.createElement("option");
+      o.value = a;
+      dl.appendChild(o);
+    });
+  }
+
+  // LIMPIEZA INTELIGENTE DEL CÓDIGO ESCANEADO (quita asteriscos *X6QL...* o prefijos S/N:)
+  function sanitizeCode(raw) {
+    return String(raw || "")
+      .trim()
+      .toUpperCase()
+      .replace(/^\*+|\*+$/g, "") // Quita asteriscos típicos de Code 39 en Epson
+      .replace(/^(S\/N|SN|SERIAL|NO\.?)[:\s-]*/i, "")
+      .trim();
+  }
+
+  // AUTOCOMPLETADO AL DETECTAR SERIE
+  function onSerieInput() {
+    const clean = sanitizeCode(document.getElementById("serie").value);
+    const autoBox = document.getElementById("alert-auto");
+    const varBox = document.getElementById("variants-box");
+    autoBox.style.display = "none";
+    varBox.style.display = "none";
+    varBox.innerHTML = "";
+
+    for (const rule of SERIES_PATTERNS) {
+      if (clean.startsWith(rule.prefix)) {
+        setEquipo(rule.equipo);
         document.getElementById("marca").value = rule.marca;
         document.getElementById("modelo").value = rule.models[0];
-        autoAlert.textContent = `✨ Autocompletado: ${rule.equipo} ${rule.marca} (${rule.models[0]})`;
-        autoAlert.style.display = "block";
+        autoBox.textContent = `✨ Patrón "${rule.prefix}..." reconocido → ${rule.equipo} ${rule.marca} (${rule.models[0]})`;
+        autoBox.style.display = "block";
 
         if (rule.models.length > 1) {
-          variantsDiv.style.display = "flex";
+          varBox.style.display = "flex";
           rule.models.forEach(m => {
-            const chip = document.createElement("span");
-            chip.className = "chip";
-            chip.textContent = m;
-            chip.onclick = () => { document.getElementById("modelo").value = m; };
-            variantsDiv.appendChild(chip);
+            const c = document.createElement("span");
+            c.className = "chip";
+            c.textContent = m;
+            c.onclick = () => { document.getElementById("modelo").value = m; };
+            varBox.appendChild(c);
           });
         }
         break;
       }
     }
-    handleInputValidation();
+    validateDuplicates();
   }
 
-  function selectEquipo(name) {
-    document.getElementById("equipo").value = name;
+  function setEquipo(eq) {
+    document.getElementById("equipo").value = eq;
     document.querySelectorAll("#equipo-chips .chip").forEach(c => {
-      c.classList.toggle("active", c.textContent === name);
+      c.classList.toggle("active", c.textContent === eq);
     });
   }
 
-  // 5. ESCUDO ANTIDUPLICADOS
-  function handleInputValidation() {
-    const pat = document.getElementById("cod-patrimonial").value.trim().toUpperCase();
-    const ser = document.getElementById("serie").value.trim().toUpperCase();
-    const dupAlert = document.getElementById("alert-duplicate");
-    const saveBtn = document.getElementById("btn-save");
+  // ESCUDO ANTIDUPLICADOS
+  function validateDuplicates() {
+    const pat = sanitizeCode(document.getElementById("cod-patrimonial").value);
+    const ser = sanitizeCode(document.getElementById("serie").value);
+    const dupBox = document.getElementById("alert-dup");
+    const btnSave = document.getElementById("btn-save");
+    const skip = ["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"];
+    let msg = "";
 
-    const ignoreList = ["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"];
-    let duplicateMsg = "";
-
-    if (!ignoreList.includes(pat)) {
+    if (!skip.includes(pat)) {
       if (INITIAL_PATRIMONIALS.has(pat)) {
-        duplicateMsg = `⛔ BLOQUEADO: El Código Patrimonial "${pat}" ya existe en los 407 registros iniciales.`;
+        msg = `⛔ DUPLICADO: El Patrimonial "${pat}" ya existe en los 407 equipos iniciales.`;
       }
-      const inSession = sessionRecords.find(r => r.codPatrimonial.toUpperCase() === pat);
-      if (inSession) {
-        duplicateMsg = `⛔ BLOQUEADO: El Código Patrimonial "${pat}" ya fue registrado en ${inSession.facultad} - ${inSession.area} (ID ${inSession.id}).`;
-      }
-      const inCloud = cloudRecords.find(r => String(r.codPatrimonial).toUpperCase() === pat);
-      if (inCloud) {
-        duplicateMsg = `⛔ BLOQUEADO: El Código Patrimonial "${pat}" ya existe en el Excel Compartido (${inCloud.facultad} - ${inCloud.area}).`;
-      }
+      const sHit = sessionRecords.find(r => r.codPatrimonial === pat);
+      if (sHit) msg = `⛔ DUPLICADO: "${pat}" ya fue registrado en ${sHit.facultad} - ${sHit.area} (ID ${sHit.id}).`;
+      const cHit = cloudRecords.find(r => String(r.codPatrimonial).toUpperCase() === pat);
+      if (cHit) msg = `⛔ DUPLICADO: "${pat}" ya está en el Excel Compartido (${cHit.facultad} - ${cHit.area}).`;
     }
 
-    if (!duplicateMsg && !ignoreList.includes(ser)) {
-      const serSession = sessionRecords.find(r => r.serie.toUpperCase() === ser);
-      if (serSession) {
-        duplicateMsg = `⛔ BLOQUEADO: La Serie "${ser}" ya fue registrada en ${serSession.facultad} - ${serSession.area}.`;
-      }
-      const serCloud = cloudRecords.find(r => String(r.serie).toUpperCase() === ser);
-      if (serCloud) {
-        duplicateMsg = `⛔ BLOQUEADO: La Serie "${ser}" ya existe en el Excel Compartido (${serCloud.facultad} - ${serCloud.area}).`;
-      }
+    if (!msg && !skip.includes(ser)) {
+      const sSer = sessionRecords.find(r => r.serie === ser);
+      if (sSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya fue registrada en ${sSer.facultad} - ${sSer.area}.`;
+      const cSer = cloudRecords.find(r => String(r.serie).toUpperCase() === ser);
+      if (cSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya está en el Excel Compartido (${cSer.facultad} - ${cSer.area}).`;
     }
 
-    if (duplicateMsg) {
-      dupAlert.textContent = duplicateMsg;
-      dupAlert.style.display = "block";
-      saveBtn.disabled = true;
-      beep(220, 300);
+    if (msg) {
+      dupBox.textContent = msg;
+      dupBox.style.display = "block";
+      btnSave.disabled = true;
+      playBeep(220, 280);
     } else {
-      dupAlert.style.display = "none";
-      saveBtn.disabled = false;
+      dupBox.style.display = "none";
+      btnSave.disabled = false;
     }
   }
 
-  // 6. ESCÁNER DE CÓDIGOS DE BARRAS OPTIMIZADO PARA CODE 128 / CODE 39
-  async function startScanner(target) {
-    currentScanTarget = target;
-    document.getElementById("scanner-label").textContent =
-      target === "patrimonial"
-        ? "🏷️ Escaneando CÓD. PATRIMONIAL (Code 128/39)"
-        : "📊 Escaneando NÚMERO DE SERIE (Fábrica)";
-    document.getElementById("scanner-modal").style.display = "flex";
+  // MOTOR DE CÁMARA EN VIVO (BARCODE + QR + DETECTOR NATIVO + ZXING)
+  async function openCamera(field, mode) {
+    activeField = field;
+    activeMode = mode;
+    document.getElementById("cam-title").textContent =
+      `${mode === 'qr' ? '📱 Lector QR' : '📊 Lector Barras'} → ${field === 'patrimonial' ? 'CÓD. PATRIMONIAL' : 'NÚMERO DE SERIE'}`;
+    document.getElementById("camera-modal").style.display = "flex";
 
-    html5QrCode = new Html5Qrcode("reader", {
-      formatsToSupport: [
-        Html5QrcodeSupportedFormats.CODE_128,
-        Html5QrcodeSupportedFormats.CODE_39,
-        Html5QrcodeSupportedFormats.CODE_93,
-        Html5QrcodeSupportedFormats.CODABAR,
-        Html5QrcodeSupportedFormats.EAN_13,
-        Html5QrcodeSupportedFormats.QR_CODE
-      ],
-      useBarCodeDetectorIfSupported: true
-    });
-
-    const config = {
-      fps: 15,
-      // Recuadro panorámico horizontal ideal para etiquetas largas con guiones (05112-25)
-      qrbox: (viewfinderWidth, viewfinderHeight) => {
-        return {
-          width: Math.floor(viewfinderWidth * 0.90),
-          height: Math.floor(viewfinderHeight * 0.35)
-        };
-      },
-      videoConstraints: {
-        facingMode: "environment",
-        width: { ideal: 1920 },
-        height: { ideal: 1080 }
-      }
-    };
-
+    const video = document.getElementById("cam-video");
     try {
-      await html5QrCode.start(
-        { facingMode: "environment" },
-        config,
-        (decodedText) => {
-          const cleanText = decodedText.trim().toUpperCase();
-          beep(950, 120);
-          if (navigator.vibrate) navigator.vibrate(120);
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "environment",
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          focusMode: "continuous"
+        }
+      });
+      video.srcObject = mediaStream;
+      await video.play();
+      scanLoopActive = true;
 
-          if (currentScanTarget === "patrimonial") {
-            document.getElementById("cod-patrimonial").value = cleanText;
-            handleInputValidation();
-          } else {
-            document.getElementById("serie").value = cleanText;
-            onSerieChange();
-          }
-          stopScanner();
-        },
-        () => {}
-      );
-
-      // Activar botón de linterna si el dispositivo lo soporta
-      setTimeout(() => {
+      // Motor 1: API Nativa del navegador (ultra rápida para Code 128, Code 39 y QR)
+      let nativeDetector = null;
+      if ("BarcodeDetector" in window) {
         try {
-          const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
-          if (capabilities.torchFeature().isSupported()) {
-            document.getElementById("btn-torch").style.display = "flex";
+          nativeDetector = new BarcodeDetector({
+            formats: ["code_128", "code_39", "code_93", "codabar", "qr_code", "data_matrix", "ean_13"]
+          });
+        } catch (e) {}
+      }
+
+      // Motor 2: ZXing MultiFormatReader (respaldo universal para iOS/Android)
+      if (!zxingReader && window.ZXing) {
+        zxingReader = new ZXing.BrowserMultiFormatReader();
+      }
+
+      const loop = async () => {
+        if (!scanLoopActive) return;
+        try {
+          if (nativeDetector && video.readyState === video.HAVE_ENOUGH_DATA) {
+            const barcodes = await nativeDetector.detect(video);
+            if (barcodes && barcodes.length > 0) {
+              handleDetectedValue(barcodes[0].rawValue);
+              return;
+            }
+          }
+          if (zxingReader && video.readyState === video.HAVE_ENOUGH_DATA) {
+            const canvas = document.getElementById("ocr-canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext("2d").drawImage(video, 0, 0);
+            const luminanceSource = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+            const binaryBitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminanceSource));
+            const res = zxingReader.decodeBitmap(binaryBitmap);
+            if (res && res.getText()) {
+              handleDetectedValue(res.getText());
+              return;
+            }
           }
         } catch (e) {}
-      }, 600);
+        if (scanLoopActive) requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+
     } catch (err) {
-      alert("No se pudo iniciar la cámara. Verifica los permisos o usa el botón 'Leer Etiqueta por Foto (OCR)'.");
-      stopScanner();
+      alert("No se pudo abrir la cámara en vivo. Se abrirá el modo Foto directa.");
+      closeCamera();
+      triggerPhotoOCR(field);
     }
   }
 
-  async function toggleTorch() {
-    if (!html5QrCode) return;
-    try {
-      torchOn = !torchOn;
-      await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
-    } catch (e) {}
+  function handleDetectedValue(raw) {
+    const clean = sanitizeCode(raw);
+    if (!clean) return;
+    playBeep(980, 130);
+    if (navigator.vibrate) navigator.vibrate(120);
+
+    if (activeField === "patrimonial") {
+      document.getElementById("cod-patrimonial").value = clean;
+      validateDuplicates();
+    } else {
+      document.getElementById("serie").value = clean;
+      onSerieInput();
+    }
+    closeCamera();
   }
 
-  async function stopScanner() {
-    document.getElementById("scanner-modal").style.display = "none";
-    document.getElementById("btn-torch").style.display = "none";
-    torchOn = false;
-    if (html5QrCode) {
-      try {
-        await html5QrCode.stop();
-        html5QrCode.clear();
-      } catch (e) {}
-      html5QrCode = null;
+  function closeCamera() {
+    scanLoopActive = false;
+    document.getElementById("camera-modal").style.display = "none";
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
     }
   }
 
-  // 7. LECTOR OCR POR FOTO (PARA ETIQUETAS RAYADAS)
-  async function processOcrPhoto(event) {
+  // CAPTURA DE FOTO DIRECTA DESDE EL VISOR EN VIVO PARA PASARLA POR OCR
+  function captureFrameFromLiveCamera() {
+    const video = document.getElementById("cam-video");
+    const canvas = document.getElementById("ocr-canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    closeCamera();
+    runIntelligentOCR(canvas, activeField);
+  }
+
+  function triggerPhotoOCR(field) {
+    document.getElementById(`file-${field}`).click();
+  }
+
+  function processPhotoOCR(event, field) {
     const file = event.target.files[0];
     if (!file) return;
-
-    const ocrAlert = document.getElementById("alert-ocr");
-    ocrAlert.textContent = "⏳ Leyendo texto de la foto... espera un segundo...";
-    ocrAlert.style.display = "block";
-
-    try {
-      const result = await Tesseract.recognize(file, "spa+eng");
-      const rawText = result.data.text.toUpperCase();
-      let detectedItems = [];
-
-      // 1. Buscar patrón de Código Patrimonial UNPRG (ej. 05112-25 o 005396-25)
-      const patMatch = rawText.match(/\b\d{4,6}-\d{2}\b/);
-      if (patMatch) {
-        document.getElementById("cod-patrimonial").value = patMatch[0];
-        detectedItems.push(`Patrimonial: ${patMatch[0]}`);
-      }
-
-      // 2. Detectar tipo de equipo en texto impreso de etiqueta UNPRG
-      const keywords = [
-        { word: "UPS", eq: "UPS" },
-        { word: "ACUMULADOR", eq: "UPS" },
-        { word: "MONITOR", eq: "PANTALLA" },
-        { word: "PANTALLA", eq: "PANTALLA" },
-        { word: "CPU", eq: "CPU" },
-        { word: "PROCESADOR", eq: "CPU" },
-        { word: "IMPRESORA", eq: "IMPRESORA" },
-        { word: "PROYECTOR", eq: "PROYECTOR" },
-        { word: "LAPTOP", eq: "LAPTOP" },
-        { word: "PORTATIL", eq: "LAPTOP" },
-        { word: "TECLADO", eq: "TECLADO" }
-      ];
-      for (const k of keywords) {
-        if (rawText.includes(k.word)) {
-          selectEquipo(k.eq);
-          detectedItems.push(`Equipo: ${k.eq}`);
-          break;
-        }
-      }
-
-      // 3. Buscar serie de fábrica si empieza con prefijos conocidos
-      const words = rawText.split(/[\s\n:]+/);
-      for (const w of words) {
-        const cleanW = w.replace(/[^A-Z0-9-]/g, "");
-        if (cleanW.length >= 7 && SERIES_RULES.some(r => cleanW.startsWith(r.prefix))) {
-          document.getElementById("serie").value = cleanW;
-          onSerieChange();
-          detectedItems.push(`Serie: ${cleanW}`);
-          break;
-        }
-      }
-
-      handleInputValidation();
-      beep(880, 150);
-
-      if (detectedItems.length > 0) {
-        ocrAlert.textContent = `✅ Foto leída (${detectedItems.join(" | ")}). Revisa y guarda.`;
-      } else {
-        ocrAlert.textContent = `⚠️ No se halló código claro. Texto leído: "${rawText.slice(0, 60).replace(/\n/g, " ")}..."`;
-      }
-    } catch (err) {
-      ocrAlert.textContent = "❌ Error al procesar la foto. Intenta acercarte más a los números.";
-    }
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById("ocr-canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      canvas.getContext("2d").drawImage(img, 0, 0);
+      runIntelligentOCR(canvas, field);
+    };
+    img.src = URL.createObjectURL(file);
     event.target.value = "";
   }
 
-  // 8. GUARDADO Y SINCRONIZACIÓN CON GOOGLE SHEETS
-  function toggleConfig() {
-    const p = document.getElementById("config-panel");
-    p.style.display = p.style.display === "none" ? "block" : "none";
-  }
-
-  function saveSheetsUrl() {
-    const url = document.getElementById("sheets-url").value.trim();
-    localStorage.setItem("unprg_sheets_url", url);
-    syncFromCloud();
-  }
-
-  async function syncFromCloud() {
-    const url = localStorage.getItem("unprg_sheets_url");
-    if (!url) return;
-    const status = document.getElementById("sync-status");
-    status.textContent = "🔄 Sincronizando con Excel compartido...";
+  // OCR INTELIGENTE QUE BUSCA "SERIAL NUMBER / S/N" O CÓDIGO PATRIMONIAL UNPRG (INCLUSO SI LA ETIQUETA ESTÁ VOLTEADA)
+  async function runIntelligentOCR(sourceCanvas, targetField) {
+    const ocrBox = document.getElementById("alert-ocr");
+    ocrBox.textContent = "⏳ Analizando foto y buscando texto/serie (puede tardar 2-3 seg)...";
+    ocrBox.style.display = "block";
 
     try {
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status === "ok" && Array.isArray(data.registros)) {
-        cloudRecords = data.registros;
-        status.textContent = `✅ Conectado: ${cloudRecords.length} registros en Excel compartido.`;
-        updateNextId();
+      // Intento 1: orientación normal; si no halla nada útil, prueba rotado 180° (como la etiqueta del UPS)
+      let extracted = await extractFromCanvas(sourceCanvas, targetField);
+      if (!extracted.found) {
+        const rotated = rotateCanvas180(sourceCanvas);
+        const retry = await extractFromCanvas(rotated, targetField);
+        if (retry.found) extracted = retry;
+      }
+
+      if (extracted.patrimonial) {
+        document.getElementById("cod-patrimonial").value = extracted.patrimonial;
+      }
+      if (extracted.equipo) {
+        setEquipo(extracted.equipo);
+      }
+      if (extracted.serie) {
+        document.getElementById("serie").value = extracted.serie;
+        onSerieInput();
+      }
+      validateDuplicates();
+
+      if (extracted.found) {
+        playBeep(920, 150);
+        ocrBox.textContent = `✅ Foto leída con éxito: ${extracted.summary}`;
+      } else {
+        ocrBox.textContent = `⚠️ No se reconoció un código exacto. Acerca más la cámara al texto y evita reflejos.`;
       }
     } catch (e) {
-      status.textContent = "⚠️ Sin conexión a la nube (trabajando en modo local).";
+      ocrBox.textContent = "❌ Error al leer la foto. Intenta nuevamente.";
     }
   }
 
-  async function saveRecord() {
-    const record = {
+  async function extractFromCanvas(canvas, targetField) {
+    const res = await Tesseract.recognize(canvas, "eng+spa");
+    const text = res.data.text.toUpperCase();
+    let found = false;
+    let patrimonial = "";
+    let serie = "";
+    let equipo = "";
+    let summaryParts = [];
+
+    // 1. Buscar Código Patrimonial UNPRG (ej: 01307-24, 06914-25, 01692-25)
+    const patMatch = text.match(/\b0?\d{4,5}-\d{2}\b/);
+    if (patMatch) {
+      patrimonial = patMatch[0];
+      found = true;
+      summaryParts.push(`Patrimonial: ${patrimonial}`);
+    }
+
+    // 2. Detectar tipo de equipo impreso en etiqueta UNPRG
+    if (text.includes("ACUMULADOR") || text.includes("UPS")) equipo = "UPS";
+    else if (text.includes("MONITOR") || text.includes("PANTALLA")) equipo = "PANTALLA";
+    else if (text.includes("CPU") || text.includes("DESKTOP")) equipo = "CPU";
+    else if (text.includes("IMPRESORA")) equipo = "IMPRESORA";
+    else if (text.includes("PROYECTOR")) equipo = "PROYECTOR";
+    if (equipo) summaryParts.push(`Equipo: ${equipo}`);
+
+    // 3. Buscar Número de Serie junto a etiquetas "SERIAL NUMBER", "SERIAL NO", "S/N"
+    const snLabelMatch = text.match(/(?:SERIAL\s*(?:NUMBER|NO\.?)?|S\/N)\s*[:.]?\s*\*?([A-Z0-9-]{6,20})\*?/);
+    if (snLabelMatch && snLabelMatch[1]) {
+      serie = sanitizeCode(snLabelMatch[1]);
+      found = true;
+      summaryParts.push(`Serie: ${serie}`);
+    } else {
+      // Buscar por prefijos conocidos de tus equipos (4CE..., 0WUX..., V9-..., X6QL..., EL63..., etc.)
+      const tokens = text.split(/[\s\n:*]+/);
+      for (const tk of tokens) {
+        const cleanTk = tk.replace(/[^A-Z0-9-]/g, "");
+        if (cleanTk.length >= 7 && SERIES_PATTERNS.some(p => cleanTk.startsWith(p.prefix))) {
+          serie = cleanTk;
+          found = true;
+          summaryParts.push(`Serie: ${serie}`);
+          break;
+        }
+      }
+    }
+
+    return { found, patrimonial, serie, equipo, summary: summaryParts.join(" | ") };
+  }
+
+  function rotateCanvas180(src) {
+    const c = document.createElement("canvas");
+    c.width = src.width;
+    c.height = src.height;
+    const ctx = c.getContext("2d");
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate(Math.PI);
+    ctx.drawImage(src, -c.width / 2, -c.height / 2);
+    return c;
+  }
+
+  // SINCRONIZACIÓN PERMANENTE CON GOOGLE SHEETS
+  async function syncCloud() {
+    const status = document.getElementById("cloud-status");
+    try {
+      const r = await fetch(PERMANENT_SHEETS_URL);
+      const data = await r.json();
+      if (data.status === "ok" && Array.isArray(data.registros)) {
+        cloudRecords = data.registros;
+        status.textContent = `☁️ Excel Compartido Conectado (${cloudRecords.length} en nube)`;
+        updateCorrelativeID();
+      }
+    } catch (e) {
+      status.textContent = "⚠️ Modo Local Activo (se sincronizará al guardar)";
+    }
+  }
+
+  async function saveEquipment() {
+    const rec = {
       id: parseInt(document.getElementById("id-equipo").value, 10) || 408,
       equipo: document.getElementById("equipo").value.trim().toUpperCase(),
-      codPatrimonial: document.getElementById("cod-patrimonial").value.trim().toUpperCase() || "S/N",
+      codPatrimonial: sanitizeCode(document.getElementById("cod-patrimonial").value) || "S/N",
       marca: document.getElementById("marca").value.trim().toUpperCase(),
       modelo: document.getElementById("modelo").value.trim().toUpperCase(),
-      serie: document.getElementById("serie").value.trim().toUpperCase() || "S/N",
+      serie: sanitizeCode(document.getElementById("serie").value) || "S/N",
       facultad: document.getElementById("facultad").value.trim().toUpperCase(),
       area: document.getElementById("area").value.trim().toUpperCase()
     };
 
-    if (!record.equipo || !record.area) {
-      alert("Por favor completa al menos el EQUIPO y el ÁREA.");
+    if (!rec.equipo || !rec.area) {
+      alert("Falta completar el EQUIPO o el ÁREA.");
       return;
     }
 
-    sessionRecords.unshift(record);
-    localStorage.setItem("unprg_session_records", JSON.stringify(sessionRecords));
-    renderRecentTable();
+    sessionRecords.unshift(rec);
+    localStorage.setItem("unprg_session_v3", JSON.stringify(sessionRecords));
+    renderRecent();
 
-    const url = localStorage.getItem("unprg_sheets_url");
-    if (url) {
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          body: JSON.stringify(record)
-        });
-        const resp = await res.json();
-        if (resp.result === "duplicate") {
-          alert(`⚠️ El Excel compartido rechazó el registro porque ya existe ese ${resp.field}.`);
-        } else {
-          document.getElementById("sync-status").textContent = `✅ Guardado en Excel compartido (ID ${record.id})`;
-        }
-      } catch (e) {
-        offlineQueue.push(record);
-        localStorage.setItem("unprg_offline_queue", JSON.stringify(offlineQueue));
-        updateOfflineBadge();
+    const status = document.getElementById("cloud-status");
+    status.textContent = `⏳ Enviando ID #${rec.id} al Excel Compartido...`;
+
+    try {
+      const res = await fetch(PERMANENT_SHEETS_URL, {
+        method: "POST",
+        body: JSON.stringify(rec)
+      });
+      const out = await res.json();
+      if (out.result === "duplicate") {
+        alert(`⛔ El Excel compartido rechazó el registro porque ya existe ese ${out.field}.`);
+        status.textContent = "⚠️ Registro duplicado bloqueado por la nube";
+      } else {
+        status.textContent = `✅ Guardado en Excel Compartido (ID #${rec.id})`;
+        cloudRecords.push(rec);
       }
+    } catch (e) {
+      offlineQueue.push(rec);
+      localStorage.setItem("unprg_offline_v3", JSON.stringify(offlineQueue));
+      updateOfflineUI();
+      status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
     }
 
-    // Limpiar campos del equipo manteniendo ubicación si está fijada
+    // Limpiar para el siguiente equipo
     document.getElementById("cod-patrimonial").value = "";
     document.getElementById("serie").value = "";
     document.getElementById("equipo").value = "";
@@ -721,52 +781,49 @@
     document.getElementById("alert-ocr").style.display = "none";
     document.querySelectorAll("#equipo-chips .chip").forEach(c => c.classList.remove("active"));
 
-    if (!document.getElementById("lock-location").checked) {
+    if (!document.getElementById("lock-loc").checked) {
       document.getElementById("area").value = "";
     }
-
-    updateNextId();
-    beep(1100, 100);
+    updateCorrelativeID();
+    playBeep(1150, 110);
   }
 
-  async function flushOfflineQueue() {
-    const url = localStorage.getItem("unprg_sheets_url");
-    if (!url || offlineQueue.length === 0) return;
-
-    const remaining = [];
+  async function flushOffline() {
+    if (offlineQueue.length === 0) return;
+    const pending = [];
     for (const item of offlineQueue) {
       try {
-        await fetch(url, { method: "POST", body: JSON.stringify(item) });
+        await fetch(PERMANENT_SHEETS_URL, { method: "POST", body: JSON.stringify(item) });
       } catch (e) {
-        remaining.push(item);
+        pending.push(item);
       }
     }
-    offlineQueue = remaining;
-    localStorage.setItem("unprg_offline_queue", JSON.stringify(offlineQueue));
-    updateOfflineBadge();
+    offlineQueue = pending;
+    localStorage.setItem("unprg_offline_v3", JSON.stringify(offlineQueue));
+    updateOfflineUI();
     if (offlineQueue.length === 0) {
-      document.getElementById("sync-status").textContent = "✅ Todos los pendientes se subieron al Excel.";
+      document.getElementById("cloud-status").textContent = "✅ Todos los pendientes subidos al Excel.";
     }
   }
 
-  function updateOfflineBadge() {
-    const btn = document.getElementById("btn-retry-offline");
-    document.getElementById("offline-count").textContent = offlineQueue.length;
-    btn.style.display = offlineQueue.length > 0 ? "flex" : "none";
+  function updateOfflineUI() {
+    document.getElementById("offline-num").textContent = offlineQueue.length;
+    document.getElementById("btn-offline").style.display = offlineQueue.length > 0 ? "flex" : "none";
   }
 
-  function updateNextId() {
+  function updateCorrelativeID() {
     let maxId = 407;
     sessionRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
     cloudRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
-    document.getElementById("id-equipo").value = maxId + 1;
-    document.getElementById("total-badge").textContent = `${maxId} reg.`;
+    const next = maxId + 1;
+    document.getElementById("id-equipo").value = next;
+    document.getElementById("id-display").textContent = next;
+    document.getElementById("badge-total").textContent = `${maxId} reg.`;
   }
 
-  function renderRecentTable() {
-    const tbody = document.getElementById("recent-tbody");
-    document.getElementById("session-count").textContent = sessionRecords.length;
-    tbody.innerHTML = sessionRecords.slice(0, 15).map(r => `
+  function renderRecent() {
+    document.getElementById("count-session").textContent = sessionRecords.length;
+    document.getElementById("tbody-recent").innerHTML = sessionRecords.slice(0, 15).map(r => `
       <tr>
         <td><b>${r.id}</b></td>
         <td>${r.equipo}</td>
@@ -777,33 +834,26 @@
     `).join("");
   }
 
-  function exportCSV() {
-    if (sessionRecords.length === 0) {
-      alert("Aún no has guardado registros nuevos en esta sesión.");
-      return;
-    }
-    const headers = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA"];
-    const rows = sessionRecords.map(r => [
-      r.id, r.equipo, r.codPatrimonial, r.marca, r.modelo, r.serie, r.facultad, r.area
-    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
-
-    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  function downloadCSV() {
+    if (sessionRecords.length === 0) return alert("No hay registros nuevos aún.");
+    const head = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA"];
+    const lines = sessionRecords.map(r => [r.id, r.equipo, r.codPatrimonial, r.marca, r.modelo, r.serie, r.facultad, r.area]
+      .map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+    const blob = new Blob(["\uFEFF" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `inventario_unprg_nuevos_${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = `inventario_unprg_${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
   }
 
-  function beep(freq = 800, duration = 120) {
+  function playBeep(freq, ms) {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = ctx.createOscillator();
-      osc.type = "sine";
       osc.frequency.value = freq;
       osc.connect(ctx.destination);
       osc.start();
-      setTimeout(() => { osc.stop(); ctx.close(); }, duration);
+      setTimeout(() => { osc.stop(); ctx.close(); }, ms);
     } catch (e) {}
   }
 </script>
