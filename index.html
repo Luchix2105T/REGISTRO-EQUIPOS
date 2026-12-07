@@ -26,15 +26,20 @@
       margin: 0; padding: 12px; background: var(--bg); color: var(--text);
       font-size: 16px; line-height: 1.4;
     }
-    .container { max-width: 740px; margin: 0 auto; padding-bottom: 70px; }
+    .container { max-width: 780px; margin: 0 auto; padding-bottom: 70px; }
     header {
       display: flex; justify-content: space-between; align-items: center;
       border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+      gap: 8px;
     }
-    h1 { font-size: 1.2rem; margin: 0; color: #38bdf8; }
+    h1 { font-size: 1.18rem; margin: 0; color: #38bdf8; }
     .badge {
-      background: var(--blue); padding: 4px 12px; border-radius: 999px;
-      font-weight: 700; font-size: 0.9rem;
+      background: var(--blue); padding: 5px 12px; border-radius: 999px;
+      font-weight: 800; font-size: 0.88rem; white-space: nowrap;
+    }
+    .live-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981; margin-right: 5px; box-shadow: 0 0 8px #10b981;
     }
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -47,7 +52,7 @@
     .block-header {
       display: flex; justify-content: space-between; align-items: center;
       font-weight: 800; font-size: 0.95rem; color: #38bdf8; margin-bottom: 8px;
-      text-transform: uppercase; letter-spacing: 0.4px;
+      text-transform: uppercase; letter-spacing: 0.4px; gap: 6px; flex-wrap: wrap;
     }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     input, select {
@@ -73,6 +78,18 @@
     .btn-green { background: var(--green); font-size: 1.05rem; padding: 15px; }
     .btn-red { background: var(--red); }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; width: auto; background: #334155; }
+
+    /* ESTADÍSTICAS EN TIEMPO REAL */
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: #0f172a; border: 1px solid #2d3b55; border-radius: 10px;
+      padding: 8px 6px; text-align: center;
+    }
+    .stat-num { font-size: 1.15rem; font-weight: 800; color: #38bdf8; }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
 
     /* MODAL CÁMARA EN VIVO CON LINTERNA */
     #camera-modal {
@@ -132,6 +149,15 @@
     }
     .chip.active { background: var(--blue); border-color: #60a5fa; }
     .chip-sub { background: #1e293b; border-color: #38bdf8; color: #bae6fd; }
+
+    .tag-me {
+      background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #10b981;
+      padding: 2px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+    }
+    .tag-team {
+      background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8;
+      padding: 2px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 7px 5px; text-align: left; }
     th { color: #38bdf8; }
@@ -143,8 +169,8 @@
   <header>
     <div>
       <h1>📋 INVENTARIO TI - UNPRG</h1>
-      <div style="font-size:0.8rem; color:#10b981; font-weight:700;" id="cloud-status">
-        ☁️ Conectando a Excel Compartido...
+      <div style="font-size:0.78rem; color:#10b981; font-weight:700;" id="cloud-status">
+        <span class="live-dot"></span>Conectando a Excel Compartido en vivo...
       </div>
     </div>
     <span class="badge" id="badge-total">407 reg.</span>
@@ -179,7 +205,7 @@
   <div class="field-block">
     <div class="block-header">
       <span>🏷️ 2. Código Patrimonial UNPRG</span>
-      <span style="font-size:0.78rem; color:var(--muted);">ID #<span id="id-display">408</span></span>
+      <span style="font-size:0.78rem; color:var(--muted);">Siguiente ID #<span id="id-display">408</span></span>
     </div>
     <input type="hidden" id="id-equipo" value="408" />
     <input type="text" id="cod-patrimonial" placeholder="Ej. 01307-24 o 06914-25" oninput="validateDuplicates()" />
@@ -259,19 +285,56 @@
     </button>
   </div>
 
-  <!-- ÚLTIMOS REGISTRADOS -->
+  <!-- 5. PROGRESO EN TIEMPO REAL DE TODO EL EQUIPO -->
   <div class="card">
     <div class="block-header">
-      <span>📑 Últimos Guardados (<span id="count-session">0</span>)</span>
-      <button type="button" class="btn btn-sm" onclick="downloadCSV()">⬇️ CSV</button>
+      <span>🌐 Progreso en Tiempo Real</span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-sm" onclick="syncCloud(true)">🔄 Actualizar</button>
+        <button type="button" class="btn btn-sm" onclick="downloadCSV()">⬇️ CSV</button>
+      </div>
     </div>
+
+    <div class="stats-bar">
+      <div class="stat-box">
+        <div class="stat-num" id="stat-total-global">407</div>
+        <div class="stat-lbl">Total General</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-cloud-new" style="color:#10b981;">0</div>
+        <div class="stat-lbl">Nuevos Equipo</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="stat-my-count" style="color:#f59e0b;">0</div>
+        <div class="stat-lbl">Registrados por Mí</div>
+      </div>
+    </div>
+
+    <input
+      type="text"
+      id="search-live"
+      placeholder="🔎 Buscar en registros en vivo (Patrimonial, Serie, Equipo, Facultad o Área)..."
+      oninput="renderLiveFeed()"
+      style="font-size:0.9rem; padding:10px; margin-bottom:10px;"
+    />
+
     <div style="overflow-x:auto;">
       <table>
         <thead>
-          <tr><th>ID</th><th>Equipo</th><th>Patrimonial</th><th>Serie</th><th>Área</th></tr>
+          <tr>
+            <th>ID</th>
+            <th>Origen</th>
+            <th>Equipo / Marca</th>
+            <th>Patrimonial</th>
+            <th>Serie</th>
+            <th>Facultad - Área</th>
+          </tr>
         </thead>
         <tbody id="tbody-recent"></tbody>
       </table>
+    </div>
+    <div style="font-size:0.75rem; color:var(--muted); margin-top:8px; text-align:right;" id="last-sync-time">
+      Sincronización automática cada 6 segundos
     </div>
   </div>
 </div>
@@ -433,9 +496,10 @@
   ]);
   const NON_SERIAL_PREFIXES = ["8Y974", "9E66", "5D11K", "LS24D", "63DC-", "CA03", "RUC", "20300", "210164"];
 
-  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v8") || "[]");
-  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v8") || "[]");
+  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v9") || "[]");
+  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v9") || "[]");
   let cloudRecords = [];
+  let isSyncing = false;
   let mediaStream = null;
   let videoTrack = null;
   let torchEnabled = false;
@@ -453,9 +517,14 @@
     });
     updateAreas();
     updateHelperChips();
-    renderRecent();
+    renderLiveFeed();
     updateOfflineUI();
-    syncCloud();
+    syncCloud(false);
+
+    // SINCRONIZACIÓN AUTOMÁTICA EN TIEMPO REAL CADA 6 SEGUNDOS
+    setInterval(() => {
+      syncCloud(false);
+    }, 6000);
   };
 
   function updateAreas() {
@@ -547,16 +616,16 @@
         msg = `⛔ DUPLICADO: El Patrimonial "${pat}" ya existe en los 407 equipos iniciales.`;
       }
       const sHit = sessionRecords.find(r => r.codPatrimonial === pat);
-      if (sHit) msg = `⛔ DUPLICADO: "${pat}" ya fue registrado en ${sHit.facultad} - ${sHit.area} (ID ${sHit.id}).`;
+      if (sHit) msg = `⛔ DUPLICADO: "${pat}" ya fue registrado por ti en ${sHit.facultad} - ${sHit.area} (ID ${sHit.id}).`;
       const cHit = cloudRecords.find(r => String(r.codPatrimonial).toUpperCase() === pat);
-      if (cHit) msg = `⛔ DUPLICADO: "${pat}" ya está en el Excel Compartido (${cHit.facultad} - ${cHit.area}).`;
+      if (cHit) msg = `⛔ DUPLICADO: "${pat}" ya fue registrado en ${cHit.facultad} - ${cHit.area} (ID ${cHit.id}).`;
     }
 
     if (!msg && !skip.includes(ser)) {
       const sSer = sessionRecords.find(r => r.serie === ser);
-      if (sSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya fue registrada en ${sSer.facultad} - ${sSer.area}.`;
+      if (sSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya fue registrada por ti en ${sSer.facultad} - ${sSer.area}.`;
       const cSer = cloudRecords.find(r => String(r.serie).toUpperCase() === ser);
-      if (cSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya está en el Excel Compartido (${cSer.facultad} - ${cSer.area}).`;
+      if (cSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya fue registrada en ${cSer.facultad} - ${cSer.area} (ID ${cSer.id}).`;
     }
 
     if (msg) {
@@ -585,7 +654,6 @@
     const videoWrap = document.getElementById("video-wrap");
 
     if (mode === "photo") {
-      // MODO FOTO OCR: SIN NINGÚN RECUADRO NI LÍNEA ENCIMA — VISTA 100% LIBRE Y COMPLETA
       guideDiv.style.display = "none";
       lineDiv.style.display = "none";
       videoWrap.classList.remove("scan-border");
@@ -596,7 +664,6 @@
       document.getElementById("cam-hint").textContent =
         "Vista completa libre (sin cuadros). Toma la foto para extraer todos los datos.";
     } else if (mode === "barcode") {
-      // MODO BARRAS: Muestra recuadro guía y escanea solo códigos de barras 1D
       guideDiv.style.display = "block";
       lineDiv.style.display = "block";
       videoWrap.classList.add("scan-border");
@@ -607,7 +674,6 @@
       document.getElementById("cam-hint").textContent =
         "Apunta únicamente al CÓDIGO DE BARRAS.";
     } else {
-      // MODO QR: Muestra recuadro guía sin línea roja y escanea solo QR
       guideDiv.style.display = "block";
       lineDiv.style.display = "none";
       videoWrap.classList.add("scan-border");
@@ -927,18 +993,31 @@
     return c;
   }
 
-  async function syncCloud() {
+  // SINCRONIZACIÓN EN TIEMPO REAL CON EL EXCEL COMPARTIDO
+  async function syncCloud(manual) {
+    if (isSyncing) return;
+    isSyncing = true;
     const status = document.getElementById("cloud-status");
+    if (manual) {
+      status.innerHTML = `<span class="live-dot"></span>Actualizando progreso en vivo...`;
+    }
+
     try {
-      const r = await fetch(PERMANENT_SHEETS_URL);
+      const r = await fetch(`${PERMANENT_SHEETS_URL}?t=${Date.now()}`);
       const data = await r.json();
       if (data.status === "ok" && Array.isArray(data.registros)) {
         cloudRecords = data.registros;
-        status.textContent = `☁️ Excel Compartido Conectado (${cloudRecords.length} en nube)`;
+        const hora = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        status.innerHTML = `<span class="live-dot"></span>En Vivo: ${cloudRecords.length} nuevos compartidos`;
+        document.getElementById("last-sync-time").textContent = `Última sincronización en vivo: ${hora}`;
         updateCorrelativeID();
+        renderLiveFeed();
+        validateDuplicates();
       }
     } catch (e) {
-      status.textContent = "⚠️ Modo Local Activo (se sincronizará al guardar)";
+      status.textContent = "⚠️ Sin conexión temporal (guardando local)";
+    } finally {
+      isSyncing = false;
     }
   }
 
@@ -960,11 +1039,11 @@
     }
 
     sessionRecords.unshift(rec);
-    localStorage.setItem("unprg_session_v8", JSON.stringify(sessionRecords));
-    renderRecent();
+    localStorage.setItem("unprg_session_v9", JSON.stringify(sessionRecords));
+    renderLiveFeed();
 
     const status = document.getElementById("cloud-status");
-    status.textContent = `⏳ Enviando ID #${rec.id} al Excel Compartido...`;
+    status.innerHTML = `<span class="live-dot"></span>Enviando ID #${rec.id} al equipo...`;
 
     try {
       const res = await fetch(PERMANENT_SHEETS_URL, {
@@ -973,15 +1052,16 @@
       });
       const out = await res.json();
       if (out.result === "duplicate") {
-        alert(`⛔ El Excel compartido rechazó el registro porque ya existe ese ${out.field}.`);
-        status.textContent = "⚠️ Registro duplicado bloqueado por la nube";
+        alert(`⛔ Otro compañero acaba de registrar ese mismo ${out.field}. Se actualizará la lista.`);
+        sessionRecords = sessionRecords.filter(x => x.id !== rec.id);
+        localStorage.setItem("unprg_session_v9", JSON.stringify(sessionRecords));
       } else {
-        status.textContent = `✅ Guardado en Excel Compartido (ID #${rec.id})`;
         cloudRecords.push(rec);
       }
+      await syncCloud(false);
     } catch (e) {
       offlineQueue.push(rec);
-      localStorage.setItem("unprg_offline_v8", JSON.stringify(offlineQueue));
+      localStorage.setItem("unprg_offline_v9", JSON.stringify(offlineQueue));
       updateOfflineUI();
       status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
     }
@@ -1000,6 +1080,7 @@
       document.getElementById("area").value = "";
     }
     updateCorrelativeID();
+    renderLiveFeed();
     playBeep(1150, 110);
   }
 
@@ -1014,11 +1095,9 @@
       }
     }
     offlineQueue = pending;
-    localStorage.setItem("unprg_offline_v8", JSON.stringify(offlineQueue));
+    localStorage.setItem("unprg_offline_v9", JSON.stringify(offlineQueue));
     updateOfflineUI();
-    if (offlineQueue.length === 0) {
-      document.getElementById("cloud-status").textContent = "✅ Todos los pendientes subidos al Excel.";
-    }
+    await syncCloud(true);
   }
 
   function updateOfflineUI() {
@@ -1033,31 +1112,86 @@
     const next = maxId + 1;
     document.getElementById("id-equipo").value = next;
     document.getElementById("id-display").textContent = next;
-    document.getElementById("badge-total").textContent = `${maxId} reg.`;
+    document.getElementById("badge-total").textContent = `${maxId} total`;
+    document.getElementById("stat-total-global").textContent = maxId;
   }
 
-  function renderRecent() {
-    document.getElementById("count-session").textContent = sessionRecords.length;
-    document.getElementById("tbody-recent").innerHTML = sessionRecords.slice(0, 15).map(r => `
+  // COMBINA REGISTROS DE LA NUBE (COMPAÑEROS) + LOCALES (TUYOS) SIN DUPLICAR
+  function getMergedLiveRecords() {
+    const myKeys = new Set(
+      sessionRecords.map(r => `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`)
+    );
+
+    const map = new Map();
+    cloudRecords.forEach(r => {
+      const key = `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`;
+      map.set(key, {
+        ...r,
+        isMine: myKeys.has(key)
+      });
+    });
+
+    sessionRecords.forEach(r => {
+      const key = `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`;
+      if (!map.has(key)) {
+        map.set(key, { ...r, isMine: true });
+      }
+    });
+
+    return Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
+  }
+
+  function renderLiveFeed() {
+    const merged = getMergedLiveRecords();
+    const query = (document.getElementById("search-live").value || "").trim().toUpperCase();
+
+    document.getElementById("stat-cloud-new").textContent = merged.length;
+    document.getElementById("stat-my-count").textContent = sessionRecords.length;
+
+    const filtered = query
+      ? merged.filter(r =>
+          String(r.id).includes(query) ||
+          String(r.equipo).toUpperCase().includes(query) ||
+          String(r.marca).toUpperCase().includes(query) ||
+          String(r.modelo).toUpperCase().includes(query) ||
+          String(r.codPatrimonial).toUpperCase().includes(query) ||
+          String(r.serie).toUpperCase().includes(query) ||
+          String(r.facultad).toUpperCase().includes(query) ||
+          String(r.area).toUpperCase().includes(query)
+        )
+      : merged;
+
+    const rows = filtered.slice(0, 35);
+    if (rows.length === 0) {
+      document.getElementById("tbody-recent").innerHTML =
+        `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:14px;">No hay registros que coincidan con la búsqueda.</td></tr>`;
+      return;
+    }
+
+    document.getElementById("tbody-recent").innerHTML = rows.map(r => `
       <tr>
         <td><b>${r.id}</b></td>
-        <td>${r.equipo}</td>
-        <td>${r.codPatrimonial}</td>
-        <td>${r.serie}</td>
-        <td>${r.area}</td>
+        <td>${r.isMine ? '<span class="tag-me">📱 Tú</span>' : '<span class="tag-team">☁️ Equipo</span>'}</td>
+        <td><b>${r.equipo || ""}</b><br><span style="color:var(--muted); font-size:0.75rem;">${r.marca || ""} ${r.modelo || ""}</span></td>
+        <td>${r.codPatrimonial || "S/N"}</td>
+        <td>${r.serie || "S/N"}</td>
+        <td><b>${r.facultad || ""}</b><br><span style="color:#bae6fd; font-size:0.75rem;">${r.area || ""}</span></td>
       </tr>
     `).join("");
   }
 
   function downloadCSV() {
-    if (sessionRecords.length === 0) return alert("No hay registros nuevos aún.");
-    const head = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA"];
-    const lines = sessionRecords.map(r => [r.id, r.equipo, r.codPatrimonial, r.marca, r.modelo, r.serie, r.facultad, r.area]
-      .map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+    const merged = getMergedLiveRecords();
+    if (merged.length === 0) return alert("No hay registros nuevos aún.");
+    const head = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA", "ORIGEN"];
+    const lines = merged.map(r => [
+      r.id, r.equipo, r.codPatrimonial, r.marca, r.modelo, r.serie, r.facultad, r.area,
+      r.isMine ? "MI CELULAR" : "EQUIPO COMPARTIDO"
+    ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
     const blob = new Blob(["\uFEFF" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `inventario_unprg_${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = `inventario_unprg_equipo_${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
   }
 
