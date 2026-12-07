@@ -1,1994 +1,811 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>INVENTARIO TI - UNPRG | Excel Compartido y Antiduplicados</title>
-  <!-- Tailwind CSS para diseño responsivo y de alto contraste -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Librería html5-qrcode para escaneo de códigos de barras con cámara -->
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <!-- Fuente Inter para lectura clara sin fatiga visual -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Inventario Patrimonial TI - UNPRG</title>
+  <!-- Librería de Códigos de Barras -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Librería OCR para leer etiquetas rayadas por foto -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      font-family: 'Inter', sans-serif;
+      margin: 0; padding: 14px; background: var(--bg); color: var(--text);
+      font-size: 17px; line-height: 1.4;
     }
-    #reader video {
-      border-radius: 0.75rem;
-      object-fit: cover;
-      width: 100% !important;
+    .container { max-width: 720px; margin: 0 auto; padding-bottom: 60px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
     }
-    .btn-press:active:not(:disabled) {
-      transform: scale(0.98);
+    h1 { font-size: 1.25rem; margin: 0; color: #38bdf8; }
+    .badge-count {
+      background: var(--primary); padding: 4px 12px; border-radius: 999px;
+      font-weight: 700; font-size: 0.95rem;
     }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    }
+    .card-title {
+      font-weight: 700; font-size: 1rem; color: #e2e8f0;
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%; padding: 12px; border-radius: 8px; border: 2px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 1.05rem; font-weight: 600;
+      margin-bottom: 10px;
+    }
+    input:focus, select:focus { outline: none; border-color: #38bdf8; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; color: white;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-blue { background: var(--primary); }
+    .btn-green { background: var(--success); }
+    .btn-amber { background: var(--warning); color: #0f172a; }
+    .btn-purple { background: var(--purple); }
+    .btn-red { background: var(--danger); }
+    .btn-outline {
+      background: transparent; border: 2px solid var(--border); color: var(--text);
+      padding: 8px 12px; font-size: 0.9rem; width: auto;
+    }
+    .scan-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .ocr-box {
+      background: #172033; border: 1px dashed #64748b; border-radius: 10px;
+      padding: 10px; margin-bottom: 12px; text-align: center;
+    }
+    #scanner-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+      z-index: 9999; flex-direction: column; padding: 14px; justify-content: center;
+    }
+    #reader { width: 100%; max-width: 500px; margin: 0 auto; border-radius: 12px; overflow: hidden; }
+    .scanner-controls {
+      display: flex; gap: 10px; max-width: 500px; width: 100%; margin: 12px auto 0;
+    }
+    .alert-box {
+      padding: 12px; border-radius: 10px; font-weight: 700; margin-bottom: 12px;
+      display: none; font-size: 0.95rem;
+    }
+    .alert-duplicate { background: rgba(239, 68, 68, 0.2); border: 2px solid var(--danger); color: #fecaca; }
+    .alert-auto { background: rgba(16, 185, 129, 0.18); border: 1px solid var(--success); color: #a7f3d0; }
+    .alert-ocr { background: rgba(139, 92, 246, 0.2); border: 1px solid var(--purple); color: #ddd6fe; }
+    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: #334155; color: #f8fafc; border: 1px solid #475569;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+    }
+    .chip.active { background: var(--primary); border-color: #60a5fa; }
+    .sync-status { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { color: #38bdf8; }
+    .lock-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.9rem; }
+    .lock-row input { width: 20px; height: 20px; margin: 0; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen pb-24 selection:bg-amber-400 selection:text-slate-950">
+<body>
 
-  <!-- BARRA SUPERIOR DE ALTO CONTRASTE -->
-  <header class="bg-slate-900 border-b-2 border-amber-400 sticky top-0 z-30 shadow-xl">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="bg-amber-400 text-slate-950 font-black px-3 py-2 rounded-xl text-lg tracking-tight shadow">
-          UNPRG
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-black text-white leading-tight">
-            INVENTARIO TI - UNPRG
-          </h1>
-          <div class="flex items-center gap-2 mt-0.5">
-            <span id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-            <span id="cloudStatusText" class="text-xs sm:text-sm font-bold text-amber-300">
-              Modo Local / Sin Conexión
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Indicadores de ID y Conteo Base + Nuevos -->
-      <div class="flex items-center gap-2.5 bg-slate-950 px-3 py-2 rounded-xl border border-slate-700">
-        <div>
-          <label for="nextIdInput" class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">
-            Próximo ID
-          </label>
-          <input type="number" id="nextIdInput" value="408" min="1"
-            class="w-20 bg-slate-900 text-amber-400 font-black text-lg px-2 py-0.5 rounded-lg border border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400 text-center">
-        </div>
-        <div class="h-8 w-px bg-slate-800"></div>
-        <div class="text-right">
-          <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Nuevos</span>
-          <span id="newCountBadge" class="text-xl font-black text-emerald-400">0</span>
-        </div>
-        <div class="h-8 w-px bg-slate-800"></div>
-        <div class="text-right">
-          <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-extrabold">Total BD</span>
-          <span id="totalMasterBadge" class="text-xl font-black text-sky-400">407</span>
-        </div>
-      </div>
+<div class="container">
+  <header>
+    <div>
+      <h1>📋 INVENTARIO TI - UNPRG</h1>
+      <div style="font-size: 0.82rem; color: var(--muted);">Escáner Code 128/39 + Lector OCR por Foto</div>
     </div>
+    <span class="badge-count" id="total-badge">407 reg.</span>
   </header>
 
-  <!-- CONTENEDOR DE NOTIFICACIONES FLOTANTES -->
-  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg pointer-events-none flex flex-col gap-2"></div>
-
-  <!-- MODAL DE CÁMARA ESCÁNER -->
-  <div id="scannerModal" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex flex-col justify-between p-4">
-    <div class="max-w-xl w-full mx-auto flex items-center justify-between bg-slate-900 p-4 rounded-2xl border-2 border-amber-400">
-      <div>
-        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400 block">Cámara Activa</span>
-        <h2 id="scannerTargetTitle" class="text-xl font-black text-white">Escaneando Código...</h2>
+  <!-- CONEXIÓN EXCEL COMPARTIDO -->
+  <div class="card">
+    <div class="card-title">
+      <span>☁️ Excel Compartido (Google Sheets)</span>
+      <button type="button" class="btn btn-outline" onclick="toggleConfig()">Configurar</button>
+    </div>
+    <div id="config-panel" style="display:none;">
+      <label>URL de Aplicación Web (Apps Script /exec):</label>
+      <input type="url" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div class="grid-2">
+        <button type="button" class="btn btn-blue" onclick="saveSheetsUrl()">💾 Guardar Enlace</button>
+        <button type="button" class="btn btn-green" onclick="syncFromCloud()">🔄 Sincronizar Nube</button>
       </div>
-      <button type="button" onclick="stopScanner()"
-        class="bg-rose-600 hover:bg-rose-500 text-white font-black px-5 py-3 rounded-xl text-base shadow-lg btn-press">
-        ✕ CERRAR
-      </button>
     </div>
+    <div class="sync-status" id="sync-status">Estado: Listo (Base local de 407 equipos cargada)</div>
+    <button type="button" id="btn-retry-offline" class="btn btn-amber" style="display:none; margin-top:8px;" onclick="flushOfflineQueue()">
+      ⏳ Subir Registros Pendientes (<span id="offline-count">0</span>)
+    </button>
+  </div>
 
-    <div class="max-w-xl w-full mx-auto my-auto">
-      <div id="reader" class="w-full overflow-hidden rounded-2xl border-4 border-amber-400 bg-black shadow-2xl"></div>
-      <p class="text-center text-base sm:text-lg text-slate-100 font-bold mt-4 bg-slate-900/95 p-3.5 rounded-xl border border-slate-700">
-        Centra el código de barras en el recuadro. Al detectarlo sonará un pitido y se cerrará solo.
-      </p>
+  <!-- UBICACIÓN EN LOTE -->
+  <div class="card">
+    <div class="card-title"><span>📍 Ubicación (Modo Lote)</span></div>
+    <div class="lock-row">
+      <input type="checkbox" id="lock-location" checked />
+      <label for="lock-location" style="margin:0; color:#f8fafc;">Fijar Facultad y Área al guardar</label>
     </div>
-
-    <div class="max-w-xl w-full mx-auto">
-      <button type="button" onclick="stopScanner()"
-        class="w-full bg-slate-800 hover:bg-slate-700 text-white font-extrabold py-4 rounded-2xl text-lg border border-slate-600">
-        Cancelar y escribir manualmente
-      </button>
+    <div class="grid-2">
+      <div>
+        <label>FACULTAD / DEPENDENCIA</label>
+        <select id="facultad" onchange="updateAreas()"></select>
+      </div>
+      <div>
+        <label>ÁREA / AMBIENTE</label>
+        <input type="text" id="area" list="areas-list" placeholder="Ej. SALA DE LECTURA" />
+        <datalist id="areas-list"></datalist>
+      </div>
     </div>
   </div>
 
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
-
-    <!-- PANEL 0: CONEXIÓN CON EXCEL COMPARTIDO (GOOGLE SHEETS) -->
-    <section class="bg-slate-900 rounded-2xl border-2 border-emerald-500/70 shadow-xl overflow-hidden">
-      <button type="button" onclick="toggleCloudPanel()"
-        class="w-full p-4 flex flex-wrap items-center justify-between gap-2 bg-slate-900 hover:bg-slate-800/80 transition text-left">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl">📊</span>
-          <div>
-            <h2 class="text-base sm:text-lg font-black text-white">
-              Conexión en Tiempo Real con Excel Compartido (Google Sheets)
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300">
-              Sincroniza tus registros en la nube y verifica duplicados con todo tu equipo.
-            </p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <span id="pendingBadge" class="hidden bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full">
-            0 Pendientes
-          </span>
-          <span id="cloudPanelChevron" class="text-amber-400 font-black text-lg px-2">▼</span>
-        </div>
+  <!-- ESCÁNER Y OCR -->
+  <div class="card">
+    <div class="card-title"><span>📷 Captura Rápida de Etiquetas</span></div>
+    <div class="scan-actions">
+      <button type="button" class="btn btn-blue" onclick="startScanner('serie')">
+        📊 Escanear SERIE
       </button>
+      <button type="button" class="btn btn-amber" onclick="startScanner('patrimonial')">
+        🏷️ Escanear PATRIMONIAL
+      </button>
+    </div>
 
-      <div id="cloudPanelBody" class="p-4 sm:p-5 pt-2 border-t border-slate-800 space-y-3">
-        <label for="scriptUrlInput" class="block text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-400">
-          URL de Implementación de Google Apps Script (/exec)
-        </label>
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
-            class="flex-1 bg-slate-950 text-white text-sm sm:text-base font-mono p-3.5 rounded-xl border-2 border-slate-700 focus:border-emerald-400 focus:outline-none">
-          <button type="button" onclick="saveAndSyncCloudUrl()"
-            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-5 py-3.5 rounded-xl text-base shadow-lg btn-press whitespace-nowrap">
-            🔗 Guardar y Sincronizar
-          </button>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="syncFromCloud(true)"
-              class="bg-slate-800 hover:bg-slate-700 text-sky-300 font-extrabold px-4 py-2.5 rounded-xl text-sm border border-slate-700 btn-press">
-              🔄 Actualizar desde la Nube
-            </button>
-            <button type="button" id="uploadPendingBtn" onclick="flushOfflineQueue()"
-              class="hidden bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-4 py-2.5 rounded-xl text-sm shadow btn-press">
-              ☁️ Subir Pendientes (<span id="pendingCountText">0</span>)
-            </button>
-          </div>
-          <span id="lastSyncText" class="text-xs text-slate-400 font-semibold">
-            Base precargada: 407 registros originales UNPRG
-          </span>
-        </div>
+    <!-- RESPALDO POR FOTO OCR PARA BARRAS RAYADAS -->
+    <div class="ocr-box">
+      <div style="font-size:0.85rem; color:#cbd5e1; margin-bottom:6px;">
+        ¿Código de barras rayado o con brillo? Toma una foto al texto impreso:
       </div>
-    </section>
+      <input type="file" id="ocr-file" accept="image/*" capture="environment" style="display:none;" onchange="processOcrPhoto(event)" />
+      <button type="button" class="btn btn-purple" onclick="document.getElementById('ocr-file').click()">
+        📸 Leer Etiqueta por Foto (OCR)
+      </button>
+    </div>
 
-    <!-- PASO 1: UBICACIÓN (FACULTAD / DEPENDENCIA Y ÁREA) -->
-    <section class="bg-slate-900 rounded-2xl p-4 sm:p-6 border-2 border-slate-800 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
-        <div class="flex items-center gap-2.5">
-          <span class="bg-sky-500 text-slate-950 font-black w-8 h-8 rounded-lg flex items-center justify-center text-lg">1</span>
-          <h2 class="text-lg sm:text-xl font-black text-white">Ubicación del Equipo (UNPRG)</h2>
-        </div>
+    <!-- ALERTAS -->
+    <div id="alert-duplicate" class="alert-box alert-duplicate"></div>
+    <div id="alert-auto" class="alert-box alert-auto"></div>
+    <div id="alert-ocr" class="alert-box alert-ocr"></div>
 
-        <label class="flex items-center gap-3 cursor-pointer bg-slate-950 px-3.5 py-2 rounded-xl border-2 border-slate-700 hover:border-amber-400 transition">
-          <input type="checkbox" id="lockLocationToggle" checked class="w-6 h-6 accent-amber-400 rounded cursor-pointer">
-          <span class="text-sm sm:text-base font-extrabold text-amber-300 select-none">
-            🔒 Fijar Ubicación (Modo Lote)
-          </span>
-        </label>
+    <!-- FORMULARIO -->
+    <div class="grid-2">
+      <div>
+        <label>ID CORRELATIVO</label>
+        <input type="number" id="id-equipo" value="408" />
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label for="facultadSelect" class="block text-sm sm:text-base font-extrabold text-slate-200 mb-1.5">
-            FACULTAD / DEPENDENCIA *
-          </label>
-          <select id="facultadSelect" onchange="onFacultadChange()"
-            class="w-full bg-slate-950 text-white text-base sm:text-lg font-bold p-3.5 rounded-xl border-2 border-slate-700 focus:border-amber-400 focus:outline-none">
-            <option value="">-- Seleccionar Facultad o Dependencia --</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="areaSelect" class="block text-sm sm:text-base font-extrabold text-slate-200 mb-1.5">
-            ÁREA / OFICINA / LABORATORIO *
-          </label>
-          <select id="areaSelect" onchange="onAreaSelectChange()"
-            class="w-full bg-slate-950 text-white text-base sm:text-lg font-bold p-3.5 rounded-xl border-2 border-slate-700 focus:border-amber-400 focus:outline-none">
-            <option value="">-- Primero elija Facultad / Dependencia --</option>
-          </select>
-
-          <div id="customAreaWrapper" class="hidden mt-2.5">
-            <input type="text" id="customAreaInput" placeholder="Escriba el nombre exacto del área o laboratorio..."
-              class="w-full bg-slate-950 text-amber-300 text-base sm:text-lg font-bold p-3.5 rounded-xl border-2 border-amber-400 focus:outline-none uppercase">
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ALERTA GIGANTE DE EQUIPO DUPLICADO (ESCUDO ANTIDUPLICADOS) -->
-    <div id="duplicateAlertBanner" class="hidden bg-rose-950 border-4 border-rose-500 rounded-2xl p-5 shadow-2xl animate-pulse">
-      <div class="flex items-start gap-3.5">
-        <span class="text-4xl">🛑</span>
-        <div class="flex-1">
-          <h3 class="text-xl sm:text-2xl font-black text-rose-300 uppercase tracking-wide">
-            ⚠️ EQUIPO YA REGISTRADO (BLOQUEADO)
-          </h3>
-          <p id="duplicateAlertReason" class="text-base sm:text-lg font-extrabold text-white mt-1">
-            Este código ya pertenece a un equipo en el inventario.
-          </p>
-          <div id="duplicateAlertDetails" class="mt-3 p-3.5 bg-slate-950/90 rounded-xl border border-rose-500/60 text-sm sm:text-base font-bold text-amber-300 space-y-1">
-          </div>
-          <div class="mt-3">
-            <button type="button" onclick="clearEquipmentFields(false)"
-              class="bg-rose-600 hover:bg-rose-500 text-white font-black px-5 py-2.5 rounded-xl text-sm sm:text-base shadow">
-              🧹 Limpiar y Escanear Otro Equipo
-            </button>
-          </div>
-        </div>
+      <div>
+        <label>CÓD. PATRIMONIAL</label>
+        <input type="text" id="cod-patrimonial" placeholder="Ej. 05112-25 o S/N" oninput="handleInputValidation()" />
       </div>
     </div>
 
-    <!-- PASO 2: ESCANEO DE CÓDIGOS DE BARRAS -->
-    <section class="bg-slate-900 rounded-2xl p-4 sm:p-6 border-2 border-amber-400/80 shadow-xl">
-      <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
-        <span class="bg-amber-400 text-slate-950 font-black w-8 h-8 rounded-lg flex items-center justify-center text-lg">2</span>
-        <div>
-          <h2 class="text-lg sm:text-xl font-black text-white">Escanear Códigos de Barras</h2>
-          <p class="text-xs sm:text-sm text-slate-300">Escanea la <strong>SERIE</strong> y el <strong>CÓD. PATRIMONIAL</strong>. El sistema verifica duplicados al instante.</p>
-        </div>
+    <label>NÚMERO DE SERIE (Fábrica)</label>
+    <input type="text" id="serie" placeholder="Escanea o escribe la serie" oninput="onSerieChange()" />
+
+    <label>EQUIPO (Selección rápida)</label>
+    <div class="chips-row" id="equipo-chips">
+      <span class="chip" onclick="selectEquipo('CPU')">CPU</span>
+      <span class="chip" onclick="selectEquipo('PANTALLA')">PANTALLA</span>
+      <span class="chip" onclick="selectEquipo('UPS')">UPS</span>
+      <span class="chip" onclick="selectEquipo('IMPRESORA')">IMPRESORA</span>
+      <span class="chip" onclick="selectEquipo('PROYECTOR')">PROYECTOR</span>
+      <span class="chip" onclick="selectEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
+      <span class="chip" onclick="selectEquipo('LAPTOP')">LAPTOP</span>
+      <span class="chip" onclick="selectEquipo('TECLADO')">TECLADO</span>
+    </div>
+    <input type="text" id="equipo" placeholder="Tipo de equipo" />
+
+    <div id="model-variants" class="chips-row" style="display:none;"></div>
+
+    <div class="grid-2">
+      <div>
+        <label>MARCA</label>
+        <input type="text" id="marca" placeholder="Ej. HP, SAMSUNG, @FASE" />
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <!-- BLOQUE SERIE -->
-        <div class="bg-slate-950 p-4 rounded-2xl border-2 border-slate-800 flex flex-col justify-between gap-3">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <label for="serieInput" class="text-base font-black text-amber-400">
-                N° DE SERIE (Fábrica) *
-              </label>
-              <button type="button" onclick="setSinSerie()"
-                class="text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600">
-                Poner "S/N"
-              </button>
-            </div>
-
-            <button type="button" onclick="startScanner('SERIE')"
-              class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-4 px-4 rounded-xl text-lg sm:text-xl flex items-center justify-center gap-3 shadow-lg mb-3 btn-press">
-              <span class="text-2xl">📷</span> ESCANEAR SERIE
-            </button>
-
-            <input type="text" id="serieInput" oninput="onSerieChanged(this.value)" placeholder="Ej: 0WUXHNAY600036D o 4CE513BWTG"
-              class="w-full bg-slate-900 text-white text-lg sm:text-xl font-mono font-bold p-3.5 rounded-xl border-2 border-slate-700 focus:border-amber-400 focus:outline-none uppercase">
-          </div>
-
-          <div id="patternFeedback" class="text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800">
-            Esperando lectura de serie para autocompletar...
-          </div>
-        </div>
-
-        <!-- BLOQUE CÓDIGO PATRIMONIAL -->
-        <div class="bg-slate-950 p-4 rounded-2xl border-2 border-slate-800 flex flex-col justify-between gap-3">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <label for="patrimonialInput" class="text-base font-black text-emerald-400">
-                CÓD. PATRIMONIAL (UNPRG) *
-              </label>
-              <button type="button" onclick="setSinPatrimonial()"
-                class="text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600">
-                Poner "S/N"
-              </button>
-            </div>
-
-            <button type="button" onclick="startScanner('PATRIMONIAL')"
-              class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-4 px-4 rounded-xl text-lg sm:text-xl flex items-center justify-center gap-3 shadow-lg mb-3 btn-press">
-              <span class="text-2xl">🏷️</span> ESCANEAR C. PATRIMONIAL
-            </button>
-
-            <input type="text" id="patrimonialInput" oninput="onPatrimonialChanged(this.value)" placeholder="Ej: 01862-25 o S/N"
-              class="w-full bg-slate-900 text-white text-lg sm:text-xl font-mono font-bold p-3.5 rounded-xl border-2 border-slate-700 focus:border-emerald-400 focus:outline-none uppercase">
-          </div>
-
-          <div id="patrimonialFeedback" class="text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800">
-            Formato esperado: 5 dígitos + guion + año (ej. 01862-25).
-          </div>
-        </div>
+      <div>
+        <label>MODELO</label>
+        <input type="text" id="modelo" placeholder="Ej. PRO SFF 400 G9" />
       </div>
-    </section>
+    </div>
 
-    <!-- PASO 3: DATOS DEL EQUIPO (AUTOCOMPLETADOS Y EDITABLES) -->
-    <section class="bg-slate-900 rounded-2xl p-4 sm:p-6 border-2 border-slate-800 shadow-xl">
-      <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
-        <span class="bg-emerald-400 text-slate-950 font-black w-8 h-8 rounded-lg flex items-center justify-center text-lg">3</span>
-        <h2 class="text-lg sm:text-xl font-black text-white">Detalle del Equipo (Verificación Rápida)</h2>
-      </div>
+    <button type="button" id="btn-save" class="btn btn-green" onclick="saveRecord()">
+      💾 GUARDAR EQUIPO EN INVENTARIO
+    </button>
+  </div>
 
-      <!-- Botones rápidos de Tipo de Equipo -->
-      <div class="mb-5">
-        <label class="block text-sm sm:text-base font-extrabold text-slate-200 mb-2">
-          TIPO DE EQUIPO * (Toque para seleccionar o corregir)
-        </label>
-        <div id="equipoButtonsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-        </div>
-        <input type="hidden" id="equipoInput" value="">
-      </div>
+  <!-- ÚLTIMOS REGISTROS DE LA SESIÓN -->
+  <div class="card">
+    <div class="card-title">
+      <span>📑 Nuevos Registros (<span id="session-count">0</span>)</span>
+      <button type="button" class="btn btn-outline" onclick="exportCSV()">⬇️ Descargar CSV</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Equipo</th>
+            <th>Patrimonial</th>
+            <th>Serie</th>
+            <th>Área</th>
+          </tr>
+        </thead>
+        <tbody id="recent-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- MARCA -->
-        <div>
-          <label for="marcaInput" class="block text-sm sm:text-base font-extrabold text-slate-200 mb-1.5">
-            MARCA *
-          </label>
-          <input type="text" id="marcaInput" placeholder="Ej: HP, SAMSUNG, LENOVO, @FASE, EPSON"
-            class="w-full bg-slate-950 text-white text-lg font-bold p-3.5 rounded-xl border-2 border-slate-700 focus:border-amber-400 focus:outline-none uppercase">
-          <div class="flex flex-wrap gap-1.5 mt-2">
-            <button type="button" onclick="setMarca('HP')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-extrabold text-slate-200 border border-slate-700">HP</button>
-            <button type="button" onclick="setMarca('SAMSUNG')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-extrabold text-slate-200 border border-slate-700">SAMSUNG</button>
-            <button type="button" onclick="setMarca('LENOVO')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-extrabold text-slate-200 border border-slate-700">LENOVO</button>
-            <button type="button" onclick="setMarca('@FASE')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-extrabold text-slate-200 border border-slate-700">@FASE</button>
-            <button type="button" onclick="setMarca('EPSON')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-extrabold text-slate-200 border border-slate-700">EPSON</button>
-            <button type="button" onclick="setMarca('DELL')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-extrabold text-slate-200 border border-slate-700">DELL</button>
-            <button type="button" onclick="setMarca('RICOH')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-extrabold text-slate-200 border border-slate-700">RICOH</button>
-          </div>
-        </div>
+<!-- MODAL DE CÁMARA ESCÁNER -->
+<div id="scanner-modal">
+  <div style="text-align:center; margin-bottom:10px; font-weight:700; color:#38bdf8;" id="scanner-label">
+    Apunta al código de barras (horizontal, 15-20 cm)
+  </div>
+  <div id="reader"></div>
+  <div class="scanner-controls">
+    <button type="button" id="btn-torch" class="btn btn-amber" onclick="toggleTorch()" style="display:none;">🔦 Linterna</button>
+    <button type="button" class="btn btn-red" onclick="stopScanner()">✖ Cerrar Cámara</button>
+  </div>
+</div>
 
-        <!-- MODELO -->
-        <div>
-          <label for="modeloInput" class="block text-sm sm:text-base font-extrabold text-slate-200 mb-1.5">
-            MODELO *
-          </label>
-          <input type="text" id="modeloInput" placeholder="Ej: S24D400GAL, HP PRO SFF 400 G9"
-            class="w-full bg-slate-950 text-white text-lg font-bold p-3.5 rounded-xl border-2 border-slate-700 focus:border-amber-400 focus:outline-none uppercase">
-          <div id="modelSuggestions" class="flex flex-wrap gap-1.5 mt-2"></div>
-        </div>
-      </div>
+<script>
+  // 1. DEPENDENCIAS Y ÁREAS UNPRG
+  const UNPRG_STRUCTURE = {
+    "FIZ": ["SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL", "GESTIÓN ACADEMICA", "ADMINISTRACION Y CONTABILIDAD", "DECANATO", "SECRETARIA DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACIÓN", "UNIDAD DE POSTGRADO", "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL", "SALA DE SUSTENTACION", "SALA DE SESIONES", "LAB DE PRODUCTOS CARNICOS", "LAB DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL", "LABORATORIO DE NUTRICION", "LABORATORIO DE LECHERIA Y PRODUCTOS LACTEOS", "AULA 04", "AULA 05"],
+    "FCCBB": ["LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LAB DE MICROBIOLOGIA A", "LAB DE MICROBIOLOGIA B", "LAB DE MICROBIOLOGIA C", "LAB DE MICROBIOLOGIA D", "LAB DE MICROBIOLOGIA E", "LABORATORIO ECOLOGIA", "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS", "LABORATORIO DE PARASITOLOGIA", "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO", "SALA COMPUTO", "SOPORTE TECNICO", "MUSEO", "OFICINA ADMINISTRATIVA", "AMBIENTE DOCENTE 08", "AMBIENTE DOCENTE 09", "AMBIENTE DOCENTE 10", "AMBIENTE DOCENTE 11", "AMBIENTE DOCENTE 12", "AMBIENTE DOCENTE 14", "AMBIENTE DOCENTE 15", "OFICINA DOCENTE 16"],
+    "SECRETARIA GENERAL": ["GRADOS Y TITULOS", "TRAMITE DOCUMENTARIO", "ARCHIVO CENTRAL", "ACTAS Y CERTIFICADOS"],
+    "FAG": ["DECANATO", "ADMINISTRACION", "SALA DE LECTURA", "CENTRO DE COMPUTO", "LABORATORIOS"],
+    "FACEAC": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "BIBLIOTECA", "CENTRO DE COMPUTO"],
+    "FACHSE": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "BIBLIOTECA", "CENTRO DE COMPUTO"],
+    "FCJP": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "SALA DE LITIGACION"],
+    "FACFYM": ["DECANATO", "ADMINISTRACION", "CENTRO DE COMPUTO", "LABORATORIOS"],
+    "FICSA": ["DECANATO", "ADMINISTRACION", "CENTRO DE COMPUTO", "GABINETE TOPOGRAFIA", "LABORATORIO SUELOS"],
+    "FIQIA": ["DECANATO", "ADMINISTRACION", "LABORATORIOS", "PLANTA PILOTO"],
+    "FIME": ["DECANATO", "ADMINISTRACION", "TALLERES", "LABORATORIOS"],
+    "FIA": ["DECANATO", "ADMINISTRACION", "LABORATORIO HIDRAULICA", "CENTRO DE COMPUTO"],
+    "FMH": ["DECANATO", "ADMINISTRACION", "ANFITEATRO", "LABORATORIOS"],
+    "FE": ["DECANATO", "ADMINISTRACION", "GABINETE ENFERMERIA"],
+    "FMV": ["DECANATO", "ADMINISTRACION", "CLINICA VETERINARIA", "LABORATORIOS"],
+    "RECTORADO": ["DESPACHO RECTORAL", "ESCUELA DE POSGRADO", "IMAGEN INSTITUCIONAL"],
+    "VICERRECTORADO ACADEMICO": ["DESPACHO VRACAD", "SERVICIOS ACADEMICOS", "BIBLIOTECA CENTRAL", "ADMISION", "BIENESTAR UNIVERSITARIO"],
+    "VICERRECTORADO DE INVESTIGACION": ["DESPACHO VRINV", "INSTITUTO DE INVESTIGACION", "INCUBADORA DE EMPRESAS"],
+    "DIRECCION GENERAL DE ADMINISTRACION (DGA)": ["CONTABILIDAD", "TESORERIA", "ABASTECIMIENTO", "SERVICIOS GENERALES", "RECURSOS HUMANOS", "INVERSIONES"],
+    "OFICINA DE TECNOLOGIAS DE LA INFORMACION": ["SOPORTE TECNICO", "REDES Y SERVIDORES", "DESARROLLO DE SISTEMAS"]
+  };
 
-      <!-- BOTÓN DE GUARDADO (SE BLOQUEA SI HAY DUPLICADO) -->
-      <div class="mt-6 pt-4 border-t border-slate-800 flex flex-col sm:flex-row gap-3">
-        <button type="button" id="saveRecordBtn" onclick="saveRecord()"
-          class="flex-1 bg-sky-500 hover:bg-sky-400 disabled:bg-rose-950 disabled:text-rose-400 disabled:border-2 disabled:border-rose-600 disabled:cursor-not-allowed text-slate-950 font-black py-4 px-6 rounded-2xl text-xl shadow-xl flex items-center justify-center gap-2 btn-press transition">
-          <span>💾</span> GUARDAR EQUIPO
-        </button>
+  // 2. MUESTRA DE ÍNDICE ANTIDUPLICADOS DE TUS 407 REGISTROS INICIALES
+  // (Se complementa con localStorage y sincronización en nube)
+  const INITIAL_PATRIMONIALS = new Set([
+    "01862-25","07649-25","02450-25","01688-25","07546-25","02095-25","05903-25","01161-24","01601-24","00155-25","07593-25",
+    "05928-25","01214-24","01544-24","07585-25","05858-25","00538-25","78095-18","78661-18","07580-25","78662-18","63246-12",
+    "05592-25","01167-24","01594-24","07678-25","78890-18","01694-24","05870-25","00537-25","61932-12","65655-13","50784-08",
+    "01832-25","02186-25","07675-25","01072-23","78787-18","05577-25","78352-18","01176-21","78136-18","78351-18","69911-15",
+    "01182-21","01123-21","07180-25","78260-18","79443-18","76024-28","78259-18","07274-25","79055-18","01178-21","76367-18",
+    "07204-25","01206-21","65598-13","80274-19","78283-18","07308-25","01210-21","01195-21","01188-21","05323-25","00454-25",
+    "07181-25","01196-21","74779-17","07162-25","74778-17","74780-17","78378-18","07172-25","78204-18","78377-18","82422-19",
+    "06128-25","82425-19","82423-19","82424-19","06149-25","82426-19","82421-19","01166-21","69912-15","64644-13","82701-19",
+    "82420-19","00271-20","00439-20","01198-21","78319-18","05966-25","78186-18","00451-25","01216-23","01042-23","08164-25",
+    "04975-25","71237-16","69914-15","71706-16","01108-23","01028-23","07524-25","78042-18","79092-18","07145-25","01113-23",
+    "01026-23","01252-23","06908-25","78039-18","79026-18","01731-24","03109-25","01112-23","01331-23","07095-25","01111-23",
+    "01021-23","06055-25","00410-22","67218-14","01110-23","01030-23","7142-25","01677-24","06795-25","68215-14","01106-23",
+    "01024-23","07548-25","01105-23","01023-23","06956-25","01107-23","01027-23","07094-25","00528-25","74798-17","01109-23",
+    "01025-23","07340-25","01115-23","01029-23","07389-25","01202-21","01184-21","01201-21","07399-25","65581-13","66055-13",
+    "65491-13","69605-14","69397-14","69588-14","59316-11","69587-14","69403-14","69604-14","69593-14","80242-19","69608-14",
+    "49817-08","69392-14","69586-14","60169-11","49148-08","78372-18","78185-18","54117-09","78302-18","78148-18","78301-18",
+    "82427-19","01204-21","01190-21","01203-21","07192-25","06561-25","79614-18","74993-17","78274-18","78167-18","78273-18",
+    "49074-08","02089-25","01878-25","07568-25","01837-25","02209-25","07567-25","00527-25","05896-25","01215-24","01596-24",
+    "00196-24","01162-24","01600-24","005396-25","05897-25","07619-25","78116-18","78813-18","78814-18","07645-25","01218-24",
+    "01431-24","06959-25","01220-28","01595-24","07658-25","00741-25","05868-25","69404-14","65461-13","69589-14","07329-25",
+    "01181-21","01205-21","06796-25","01194-21","82225-19","77972-18","01209-21","05907-25","78284-18","64643-13","07669-25",
+    "01867-25","02092-25","07583-25","01693-25","02449-25","06926-25","63243-12","07618-25","01946-25","02231-25","07660-25",
+    "01796-25","02091-25","05606-25","61883-12","63245-12","07624-25","01834-25","02203-25","07670-25","01835-25","02204-25",
+    "07671-25","78133-18","78887-18","78888-18","80108-19","79593-18","07674-25","01830-25","02170-25","00535-25","05878-25",
+    "63244-12","05874-25","01221-24","01597-24","07694-25","01831-25","02171-25","05599-25","80126-19","80107-19","05590-25",
+    "01183-21","07118-25","01215-21","79624-18","01216-21","81408-18","80289-19","78788-18","07103-25","71703-16","80106-19",
+    "05595-25","01179-21","01211-21","06883-25","80105-19","05594-25","01934-25","02129-25","0768-25","03572-25","07700-25",
+    "03695-25","04478-25","07710-25","03793-25","04246-25","07409-25","03795-25","04486-25","07696-25","03575-25","04511-25",
+    "07424-25","03621-25","04528-25","07714-25","03694-25","04086-25","07699-25","03574-25","04342-25","07683-25","03696-25",
+    "04481-25","07716-25","79449-18","01187-21","01197-21","49266-08","78376-18","72310-17","03626-25","04507-25","7695-25",
+    "03758-25","04503-25","07412-25","03625-25","04489-25","07729-25","03693-25","04494-25","07715-25","03552-25","04501-25",
+    "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
+  ]);
 
-        <button type="button" onclick="clearEquipmentFields(false)"
-          class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold py-4 px-5 rounded-2xl text-base border border-slate-600 btn-press">
-          Limpiar Equipo
-        </button>
-      </div>
-    </section>
+  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_records") || "[]");
+  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_queue") || "[]");
+  let cloudRecords = [];
+  let html5QrCode = null;
+  let currentScanTarget = "serie";
+  let torchOn = false;
 
-    <!-- PASO 4: CONSULTA RÁPIDA EN BASE MAESTRA (407 + NUBE + NUEVOS) Y EXPORTACIÓN -->
-    <section class="bg-slate-900 rounded-2xl p-4 sm:p-6 border-2 border-slate-800 shadow-xl">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-800">
-        <div>
-          <h2 class="text-lg sm:text-xl font-black text-white">
-            Historial y Buscador Maestro (<span id="tableCountText" class="text-sky-400">407</span> registros)
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-400">
-            Incluye los 407 equipos originales precargados + los nuevos registros sincronizados.
-          </p>
-        </div>
+  // 3. INICIALIZACIÓN
+  window.onload = () => {
+    const facSelect = document.getElementById("facultad");
+    Object.keys(UNPRG_STRUCTURE).forEach(fac => {
+      const opt = document.createElement("option");
+      opt.value = fac;
+      opt.textContent = fac;
+      facSelect.appendChild(opt);
+    });
+    updateAreas();
 
-        <div class="flex flex-wrap gap-2.5">
-          <button type="button" onclick="copyToClipboardTSV()"
-            class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-4 py-3 rounded-xl text-sm sm:text-base flex items-center gap-2 shadow btn-press">
-            📋 Copiar para Excel (TSV)
-          </button>
-          <button type="button" onclick="exportToCSV()"
-            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-4 py-3 rounded-xl text-sm sm:text-base flex items-center gap-2 shadow btn-press">
-            📥 Descargar CSV
-          </button>
-        </div>
-      </div>
-
-      <!-- Filtros de vista y buscador -->
-      <div class="mb-4 flex flex-col sm:flex-row gap-3 justify-between">
-        <input type="text" id="searchInput" oninput="renderTable()" placeholder="🔍 Buscar serie, cód. patrimonial, marca o área en toda la BD..."
-          class="flex-1 bg-slate-950 text-white text-base p-3.5 rounded-xl border-2 border-slate-700 focus:border-amber-400 focus:outline-none">
-
-        <select id="viewFilterSelect" onchange="renderTable()"
-          class="bg-slate-950 text-amber-300 font-extrabold text-sm sm:text-base p-3.5 rounded-xl border-2 border-slate-700 focus:border-amber-400 focus:outline-none">
-          <option value="NEW_FIRST">Ver Nuevos Primero (Todos)</option>
-          <option value="ONLY_NEW">Solo Nuevos Registrados Hoy</option>
-          <option value="ONLY_BASE">Solo Base Original (1 - 407)</option>
-        </select>
-      </div>
-
-      <!-- Tabla responsiva -->
-      <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-[540px]">
-        <table class="w-full text-left border-collapse">
-          <thead class="sticky top-0 z-10">
-            <tr class="bg-slate-950 text-amber-400 text-xs sm:text-sm uppercase tracking-wider border-b-2 border-slate-800">
-              <th class="p-3 font-black">ID</th>
-              <th class="p-3 font-black">ESTADO</th>
-              <th class="p-3 font-black">EQUIPO</th>
-              <th class="p-3 font-black">COD PATRIMONIAL</th>
-              <th class="p-3 font-black">MARCA</th>
-              <th class="p-3 font-black">MODELO</th>
-              <th class="p-3 font-black">SERIE</th>
-              <th class="p-3 font-black">FACULTAD</th>
-              <th class="p-3 font-black">AREA</th>
-            </tr>
-          </thead>
-          <tbody id="recordsTableBody" class="divide-y divide-slate-800 text-sm sm:text-base font-medium">
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  </main>
-
-  <script>
-    // =========================================================================
-    // 1. BASE DE DATOS PRECARGADA CON LOS 407 REGISTROS ORIGINALES DEL USUARIO
-    // =========================================================================
-    const RAW_INITIAL_407 = `1\tPANTALLA\t01862-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600036D\tFIZ\tSALA DE LECTURA
-2\tUPS\t07649-25\t@FASE\tAUR-650-LCD-USB\tEL4325100251\tFIZ\tSALA DE LECTURA
-3\tCPU\t02450-25\tHP\tHP PRO SFF 400 G9\t4CE513BWTG\tFIZ\tSALA DE LECTURA
-4\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05II\tFIZ\tSALA DE LECTURA
-5\tPANTALLA\t01688-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600561H\tFIZ\tSALA DE LECTURA
-6\tUPS\t07546-25\t@FASE\tAUR-650-LCD-USB\tEL4325100698\tFIZ\tSALA DE LECTURA
-7\tCPU\t02095-25\tHP\tHP PRO SFF 400 G9\t4CE513BW56\tFIZ\tSALA DE LECTURA
-8\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05NL\tFIZ\tSALA DE LECTURA
-9\tUPS\t05903-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100242\tFIZ\tSALA DE LECTURA
-10\tPANTALLA\t01161-24\tLENOVO\tC24-40\tV9-0DW2MT\tFIZ\tGESTIÓN ACADEMICA
-11\tCPU\t01601-24\tHP\tHP ELITE SFF 800 G9\tMXL4413RL8\tFIZ\tGESTIÓN ACADEMICA
-12\tIMPRESORA\t00155-25\tEPSON\tWF-5890\tXBJZ043850\tFIZ\tGESTIÓN ACADEMICA
-13\tUPS\t07593-25\t@FASE\tAUR-650-LCD-USB\tEL4325100321\tFIZ\tGESTIÓN ACADEMICA
-14\tTECLADO\t01601-24\tHP\tTPA-P001K\tBKTAR00TJJ9KX4\tFIZ\tGESTIÓN ACADEMICA
-15\tUPS\t05928-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101322\tFIZ\tADMINISTRACION Y CONTABILIDAD
-16\tPANTALLA\t01214-24\tLENOVO\tC24-40\tV9-0DW2K2\tFIZ\tADMINISTRACION Y CONTABILIDAD
-17\tCPU\t01544-24\tHP\tHP ELITE SFF 800 G9\tMXL4413RGQ\tFIZ\tADMINISTRACION Y CONTABILIDAD
-18\tUPS\t07585-25\t@FASE\tAUR-650-LCD-USB\tEL4325100263\tFIZ\tADMINISTRACION Y CONTABILIDAD
-19\tTECLADO\t01544-24\tHP\tTPA-P001K\tBKTAR0DTJJ9QEF\tFIZ\tADMINISTRACION Y CONTABILIDAD
-20\tUPS\t05858-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100247\tFIZ\tADMINISTRACION Y CONTABILIDAD
-21\tIMPRESORA\t00538-25\tEPSON\tWF-5891\tXCRC001286\tFIZ\tADMINISTRACION Y CONTABILIDAD
-22\tPANTALLA\t78095-18\tHP\tV214a\tCNC8222CXN\tFIZ\tLAB DE PRODUCTOS CARNICOS
-23\tCPU\t78661-18\tHP\tHP ProDesk 600 G4 SFF\tMXL8351PTB\tFIZ\tLAB DE PRODUCTOS CARNICOS
-24\tUPS\t07580-25\t@FASE\tAUR-650-LCD-USB\tEL4325100314\tFIZ\tLAB DE PRODUCTOS CARNICOS
-25\tTECLADO\t78662-18\tHP\tKU-1469\tBEXJL0B5YB28VD\tFIZ\tLAB DE PRODUCTOS CARNICOS
-26\tUPS\tS/N\tFORZA\tNT-1012U\t191233501639\tFIZ\tLAB DE PRODUCTOS CARNICOS
-27\tPROYECTOR\t63246-12\tEPSON\tBRIGHT LINK485WI+\tNO SE VISUALIZA\tFIZ\tLAB DE PRODUCTOS CARNICOS
-28\tUPS\t05592-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00191\tFIZ\tLAB DE ANATOMIA, FISIOLOGIA Y REPORDUCCION ANIMAL
-29\tPANTALLA\t01167-24\tLENOVO\tC24-40\tV9-0DW2KP\tFIZ\tSECRETARIA DECANATO
-30\tCPU\t01594-24\tHP\tHP ELITE SFF 800 G9\tMXL4413T6M\tFIZ\tSECRETARIA DECANATO
-31\tUPS\t07678-25\t@FASE\tAUR-650-LCD-USB\tEL4325100257\tFIZ\tSECRETARIA DECANATO
-32\tTECLADO\t78890-18\tHP\tKU-1469\tBEXJL0B5YB26RD\tFIZ\tSECRETARIA DECANATO
-33\tIMPRESORA\t01694-24\tRICOH\tLEX-M03-002\t7465241222HRL\tFIZ\tSECRETARIA DECANATO
-34\tUPS\t05870-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100388\tFIZ\tUNIDAD DE INVESTIGACIÓN
-35\tIMPRESORA\t00537-25\tEPSON\tWF-5891\tXCRC007209\tFIZ\tUNIDAD DE INVESTIGACIÓN
-36\tPANTALLA\t61932-12\tHP\tHP S1933 MONITOR\tCNC146RM0F\tFIZ\tUNIDAD DE INVESTIGACIÓN
-37\tTECLADO\t65655-13\tHP\tKB-1156\tBDMEP0CVB5K7QY\tFIZ\tUNIDAD DE INVESTIGACIÓN
-38\tCPU\t50784-08\tHP\tHP COMPAQ DC5750\tMXJ8180664\tFIZ\tUNIDAD DE INVESTIGACIÓN
-39\tPANTALLA\t01832-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500026T\tFIZ\tDEPATAMENTO ACADEMICO, DE PRODUCCION ANIMAL
-40\tCPU\t02186-25\tHP\tHP PRO SFF 400 G9\t4CE513BW84\tFIZ\tDEPATAMENTO ACADEMICO, DE PRODUCCION ANIMAL
-41\tUPS\t07675-25\t@FASE\tAUR-650-LCD-USB\tEL4325100254\tFIZ\tDEPATAMENTO ACADEMICO, DE PRODUCCION ANIMAL
-42\tTECLADO\tS/N\tHP\tTPA-L001K\tBXTAR0CCPK05QL\tFIZ\tDEPATAMENTO ACADEMICO, DE PRODUCCION ANIMAL
-43\tPANTALLA\t01072-23\tHP\tHP P24 G5\t3CM3141G09\tFCCBB\tLAB DE PESQUERIA B
-44\tCPU\t78787-18\tHP\tHP ProDesk 600 G4 SFF\tMXL8351R23\tFCCBB\tLAB DE PESQUERIA B
-45\tUPS\t05577-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00184\tFCCBB\tLAB DE PESQUERIA B
-46\tTECLADO\t78352-18\tHP\tKU-1469\tBECJL0B5YB26TN\tFCCBB\tLAB DE PESQUERIA B
-47\tLAPTOP\t01176-21\tLENOVO\tTHINKPAD L14 GEN1\tPF-2N4BBW\tFCCBB\tLAB DE PESQUERIA A
-48\tPANTALLA\t78136-18\tHP\tV214A\tCNC8222C01\tFCCBB\tAMBIENTE DOCENTE 4
-49\tCPU\t78351-18\tHP\tHP ProDesk 600 G4 SFF\tMXL8351R9B\tFCCBB\tAMBIENTE DOCENTE 4
-50\tESTABILIZADOR\t69911-15\tFES10\tFES-10\t14060220\tFCCBB\tAMBIENTE DOCENTE 4
-51\tTECLADO\tS/N\tLOGITECH\tYU0042\t2222MR092DF8\tFCCBB\tAMBIENTE DOCENTE 4
-52\tPANTALLA\t01182-21\tHP\tHP P22H G4 21.5\t3CM1122LF0\tFCCBB\tLAB DE MICROBIOLOGIA B
-53\tCPU\t01123-21\tHP\tHP PRODESK 400 G7\t1CZ11909WP\tFCCBB\tLAB DE MICROBIOLOGIA B
-54\tUPS\t07180-25\t@FASE\tAUR-650-LCD-USB\tEL4325200572\tFCCBB\tLAB DE MICROBIOLOGIA B
-55\tTECLADO\t78260-18\tHP\tKU-1469\tBEXJL0B5YB28TO\tFCCBB\tLAB DE MICROBIOLOGIA B
-56\tPROYECTOR\t79443-18\tEPSON\tBRIGHT LINK 695 WI+\tX28E8900229\tFCCBB\tLAB DE MICROBIOLOGIA B
-57\tPANTALLA\t76024-28\tHP\tV203P\t6CM8051X62\tFCCBB\tLAB DE MICROBIOLOGIA A
-58\tCPU\t78259-18\tHP\tHP ProDesk 600 G4 SFF\tMXL8351PSR\tFCCBB\tLAB DE MICROBIOLOGIA A
-59\tUPS\t07274-25\t@FASE\tAUR-650-LCD-USB\tEL4325100170\tFCCBB\tLAB DE MICROBIOLOGIA A
-60\tTECLADO\t79055-18\tHP\tKU-1469\tBEXJL0BVBAS38C\tFCCBB\tLAB DE MICROBIOLOGIA A
-61\tPANTALLA\t01178-21\tHP\tHP P22H G4 21.5\t3CM1122LR5\tFCCBB\tLAB DE MICROBIOLOGIA C
-62\tCPU\t76367-18\tHP\tHP ELITEDESK 800 G3 SFF\tMXL8151BGN\tFCCBB\tLAB DE MICROBIOLOGIA C
-63\tUPS\t07204-25\t@FASE\tAUR-650-LCD-USB\tEL4325200461\tFCCBB\tLAB DE MICROBIOLOGIA C
-64\tTECLADO\t01206-21\tHP\tHSA-C001K\t7CL12000N2\tFCCBB\tLAB DE MICROBIOLOGIA C
-65\tPROYECTOR\t65598-13\tEPSON\tBL 475 WI+\tQUEF2X0543L\tFCCBB\tLAB DE MICROBIOLOGIA C
-66\tPANTALLA\t80274-19\tHP\tE233\tCNC83719CC\tFCCBB\tLAB DE MICROBIOLOGIA D
-67\tCPU\t78283-18\tHP\tHP ProDesk 600 G4 SFF\tMXL8351PY6\tFCCBB\tLAB DE MICROBIOLOGIA D
-68\tUPS\t07308-25\t@FASE\tAUR-650-LCD-USB\tEL4325200617\tFCCBB\tLAB DE MICROBIOLOGIA D
-69\tTECLADO\t01210-21\tHP\tHSA-C001K\t7CL11706DD\tFCCBB\tLAB DE MICROBIOLOGIA D
-70\tCPU\t01195-21\tHP\tHP PRODEX 400 G SFF\t1CZ11909HY\tFCCBB\tSOPORTE TECNICO
-71\tMONITOR\t01188-21\tHP\tP22HG4\t3CM1122LF2\tFCCBB\tSOPORTE TECNICO
-72\tUPS\t05323-25\t@FASE\tAUR-1000-LCD-USB\tEL63251000301\tFCCBB\tSOPORTE TECNICO
-73\tIMPRESORA\t00454-25\tEPSON\tWF-5891\tXCRC001076\tFCCBB\tSOPORTE TECNICO
-74\tUPS\t07181-25\t@FASE\tAUR-650-LCD-USB\tEL4325100468\tFCCBB\tSOPORTE TECNICO
-75\tTECLADO\t01196-21\tHP\tHSA-C001K\tL95712-DM1\tFCCBB\tSOPORTE TECNICO
-76\tTECLADO\t74779-17\tK120\tY-U0009\t1628SC50C8P8\tFCCBB\tSALA DE MICROSCOPIA ESPECIALIZADA 1
-77\tUPS\t07162-25\t@FASE\tAUR-650-LCD-USB\tEL4325100819\tFCCBB\tSALA DE MICROSCOPIA ESPECIALIZADA 1
-78\tMONITOR\t74778-17\tSAMSUMG\tLS22F350FHLXPE\tZZSXH4ZH800447Y\tFCCBB\tSALA DE MICROSCOPIA ESPECIALIZADA 1
-79\tCPU\t74780-17\tANTRIX\tPC-ESCRITORIO\tPC-ESCRITORIO\tFCCBB\tSALA DE MICROSCOPIA ESPECIALIZADA 1
-80\tTECLADO\t78378-18\tHP\tHP KU - 1469\tBEXJL0B5YB28PG\tFCCBB\tLAB DE BROMATOLOGIA
-81\tUPS\t07172-25\t@FASE\tAUR-650-LCD-USB\tEL4325200556\tFCCBB\tLAB DE BROMATOLOGIA
-82\tMONITOR\t78204-18\tHP\tV214A\tCNC8222CJN\tFCCBB\tLAB DE BROMATOLOGIA
-83\tCPU\t78377-18\tHP\tHP PRODEX 600 G4SFF\tMXL8351Q7P\tFCCBB\tLAB DE BROMATOLOGIA
-84\tTECLADO\t82422-19\tDELL\tKB216\tSIN SERIE\tFCCBB\tLAB BIOLOGIA MOLECULAR
-85\tUPS\t06128-25\t@FASE\tAUR-1000-LCD-USB\tEL63251000211\tFCCBB\tLAB BIOLOGIA MOLECULAR
-86\tMONITOR\t82425-19\tDELL\tP2319H\tCW16NS2\tFCCBB\tLAB BIOLOGIA MOLECULAR
-87\tCPU\t82423-19\tDELL\tOPTIPLEX XE2\t8D8MHQ2\tFCCBB\tLAB BIOLOGIA MOLECULAR
-88\tTECLADO\t82424-19\tDELL\tKV216T\tSIN SERIE\tFCCBB\tLAB BIOLOGIA MOLECULAR
-89\tUPS\t06149-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101159\tFCCBB\tLAB BIOLOGIA MOLECULAR
-90\tMONITOR\t82426-19\tDELL\tP2319H\t7Y346R2\tFCCBB\tLAB BIOLOGIA MOLECULAR
-91\tCPU\t82421-19\tDELL\tOPTIPLEX XE2\t8D8JHQ2\tFCCBB\tLAB BIOLOGIA MOLECULAR
-92\tUPS\t01166-21\tELISE\tURT-2K\t210410-36900010\tFCCBB\tADMINISTRATIVO
-93\tESTABILIZADOR\t69912-15\t@FASE\tFES10\t14060219\tFCCBB\tLAB BIOLOGIA MOLECULAR
-94\tPROYECTOR MULTIMEDIA\t64644-13\tSONY\tVPL-EX276\t5001266\tFCCBB\tLAB BIOLOGIA MOLECULAR
-95\tLAPTOP PORTATIL\t82701-19\tHP\tPROBOOK 650 G3\t5CG81961LL\tFCCBB\tLAB BIOLOGIA MOLECULAR
-96\tUPS\t82420-19\tKOLFF\tBLACK RT 3K\t190727-97310003\tFCCBB\tLAB BIOLOGIA MOLECULAR
-97\tLAPTOP PORTATIL\t00271-20\tDELL\tLATITUDE 3510\t9C7Q963\tFCCBB\tMUSEO
-98\tLAPTOP PORTATIL\t00439-20\tDELL\tLATITUDE 3510\t7X6Q963\tFCCBB\tMUSEO
-99\tTECLADO\t01198-21\tHP\tHSA-C001K\t7CL1200090\tFCCBB\tMUSEO
-100\tCPU\t78319-18\tHP\tPRODESK 600 G4 SFF\tMXL8351Q7S\tFCCBB\tMUSEO
-101\tUPS\t05966-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100635\tFCCBB\tMUSEO
-102\tMONITOR\t78186-18\tHP\tV214A\tCNC8222CWD\tFCCBB\tMUSEO
-103\tIMPRESORA\t00451-25\tEPSON\tWF-5891\tXCRC001079\tFCCBB\tMUSEO
-104\tTECLADO\t01216-23\tHP\tHSA-C001K\t7CL317001V\tFCCBB\tMUSEO
-105\tCPU\t01216-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE343B5Z4\tFCCBB\tMUSEO
-106\tMONITOR\t01042-23\tHP\tHSD-0131-K\t3CM31403RZ\tFCCBB\tMUSEO
-107\tUPS\t08164-25\t@FASE\tAUR-650-LCD-USB\tEL4325200101\tFCCBB\tMUSEO
-108\tUPS\t04975-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B04380\tFCCBB\tMUSEO
-109\tIMPRESORA\t71237-16\tXEROS\tWORKCENTRE 6605\t3180644546\tFCCBB\tMUSEO
-110\tESTABILIZADOR\t69914-15\t@FASE\tFES10\t14060216\tFCCBB\tMUSEO
-111\tPROYECTOR MULTIMEDIA\t71706-16\tEPSON\tPOWER RIDE X36+\tS/N\tFCCBB\tMUSEO
-112\tTECLADO\t01108-23\tHP\tTPA-L001K\tBKTAR0CCPI4A6E\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-113\tMONITOR\t01028-23\tHP\tHSD-0131-K\t3CM31402RR\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-114\tCPU\t01108-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DYP0\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-115\tUPS\t07524-25\t@FASE\tAUR-650-LCD-USB\tEL4325100707\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-116\tTECLADO\tS/N\tLOGITEC\tMYU0036\t2127SC30D9A8\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-117\tMONITOR\t78042-18\tHP\tHS7ND-9101-A\tCNC8222D0N\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-118\tCPU\t79092-18\tHP\tPRODESK 400 G5 SFF\tMXL828204Z\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-119\tUPS\t07145-25\t@FASE\tAUR-650-LCD-USB\tEL4325100152\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-120\tTECLADO\t01113-23\tHP\tTPA-L001K\tBKTAR0CCPI49XE\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-121\tMONITOR\t01026-23\tHP\tHSD-0131-K\t3CM2460JMH\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-122\tCPU\t01113-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DZ59\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-123\tIMPRESORA\t01252-23\tEPSON\tECOTANK L5590\tXBBX0242916\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-124\tUPS\t06908-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101294\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-125\tTECLADO\tS/N\tEWTTO\tET-M3539\tS/N\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-126\tMONITOR\t78039-18\tHP\tHSTND-9101-A\tCNC8222CZS\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-127\tCPU\t79026-18\tHP\tPRODESK 400 G5 SFF\tMXL8282205H\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-128\tESTABILIZADOR\tS/N\tGTX\tS/N\tS/N\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-129\tIMPRESORA\t01731-24\tLEXMARK\tMXL826 / LEX-M03-002\t25B9100-04-R-000-2157-00-84\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-130\tESCANER\t03109-25\tRICOH\tFI-8950 / P3830A\tCLAC001249\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-131\tTECLADO\t01112-23\tHP\tTPA-L001K\tBKTAR0CCPI49W7\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-132\tMONITOR\t01331-23\tHP\tHSD-0131-K\t3CM321142M\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-133\tCPU\t01112-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE3230YYN\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-134\tUPS\t07095-25\t@FASE\tAUR-650-LCD-USB\tEL4325100131\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-135\tTECLADO\t01111-23\tHP\tTPA-L001K\tBKTAR0CCPI4A0Y\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-136\tMONITOR\t01021-23\tHP\tHSD-0131-K\t3CM3141FZR\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-137\tCPU\t01111-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DYW1\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-138\tUPS\t06055-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101413\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-139\tIMPRESORA\t00410-22\tRICOH\tIMC200\t3491Z710229\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-140\tIMPRESORA\t67218-14\tHP\tLASSERJET 700 M712\tCNCCG2606W\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-141\tTECLADO\t01110-23\tHP\t7PA-L001K\tBKTAR0CCPI4A9Q\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-142\tMONITOR\t01030-23\tHP\tHSD-0131-K\t3CM3141FZB\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-143\tCPU\t01110-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DZB4\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-144\tUPS\t7142-25\t@FASE\tAUR-650-LCD-USB\tEL4325100791\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-145\tIMPRESORA\t01677-24\tRICOH\tIMC2010\tKK2400103235H\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-146\tUPS\t06795-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101377\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-147\tESTABILIZADOR\t68215-14\tS/N\tLCR-30\tS/N\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-148\tTECLADO\t01106-23\tHP\tTPA-L001K\tBKTAR0CCPI49T6\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-149\tMONITOR\t01024-23\tHP\tHSD-0131-K\t3CM2460JMX\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-150\tCPU\t01106-23\tHP\tPRODESK 400 G9 DESKTOP\t4CE323DZ0V\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-151\tUPS\t07548-25\t@FASE\tAUR-650-LCD-USB\tEL4325100740\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-152\tTECLADO\t01105-23\tHP\tTPA-L001K\tBKTAR0CCPI4A2N\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-153\tMONITOR\t01023-23\tHP\tHSD-0131-K\t3CM2460JM0\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-154\tCPU\t01105-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DZ85\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-155\tUPS\t06956-25\t@FASE\tAUR-650-LCD-USB\tEL4325100401\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-156\tTECLADO\t01107-23\tHP\tTPA-L001K\tBKTAR0CCPI49Y8\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-157\tMONITOR\t01027-23\tHP\tHSD-0131-K\t3CM311403SK\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-158\tCPU\t01107-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DYSM\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-159\tUPS\t07094-25\t@FASE\tAUR-650-LCD-USB\tEL4325100128\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-160\tIMPRESORA\t00528-25\tEPSON\tWORKFORCE PRO EM-C8100\tXCVD001948\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-161\tESCANER\t74798-17\tHP\tSCANJET ENTERPRISE FLOW N9120\tCN65PG100Q\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-162\tTECLADO\t01109-23\tHP\tTPA-L001K\tBKTAR0CCPI4A4E\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-163\tMONITOR\t01025-23\tHP\tHSD-0131-K\t3CM2460JHP\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-164\tCPU\t01109-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DZ91\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-165\tUPS\t07340-25\t@FASE\tAUR-650-LCD-USB\tEL4325200098\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-166\tTECLADO\t01115-23\tHP\tTPA-L001K\tBKTAR0CCPI49XH\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-167\tMONITOR\t01029-23\tHP\tHSD-0131-K\t3CM31403R1\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-168\tCPU\t01115-23\tHP\tPRO SFF 400 G9 DESKTOP\t4CE323DZ5Z\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-169\tUPS\t07389-25\t@FASE\tAUR-650-LCD-USB\tEL4325200637\tSECRETARIA GENERAL\tGRADOS Y TITULOS
-170\tTECLADO\t01202-21\tHP\tHSA-C001K\t76L11706EY\tFCCBB\tLABORATORIO ECOLOGIA
-171\tMONITOR\t01184-21\tHP\tHSD-043-K\t3CM1122RWZ\tFCCBB\tLABORATORIO ECOLOGIA
-172\tCPU\t01201-21\tHP\tPRO DESK 400 G7\t1CZ11909HU\tFCCBB\tLABORATORIO ECOLOGIA
-173\tUPS\t07399-25\t@FASE\tAUR-650-LCD-USB\tEL4325200642\tFCCBB\tLABORATORIO ECOLOGIA
-174\tPROYECTOR MULTIMEDIA\t65581-13\tEPSON\tBRIGHTLINK475WI+\tQEF2XO023L\tFCCBB\tLABORATORIO ECOLOGIA
-175\tTECLADO\tS/N\tMICROSOFT\t1576\t66906485789\tFCCBB\tAMBIENTE DOCENTE 08
-176\tMONITOR\t66055-13\tHP\tHSTND-3481-A\tCNC325PGQF\tFCCBB\tAMBIENTE DOCENTE 08
-177\tCPU\t65491-13\tHP\tPRODESK 600 G1 FF\tMXL3461LJB\tFCCBB\tAMBIENTE DOCENTE 08
-178\tESTABILIZADOR\tS/N\tGTX\tG-03\tHSGTX030074024\tFCCBB\tAMBIENTE DOCENTE 08
-179\tTECLADO\t69605-14\tLENOVO\tSK-8825\t3646617\tFCCBB\tAMBIENTE DOCENTE 09
-180\tMONITOR\t69397-14\tLENOVO\tLT2013EWA\tV5285938\tFCCBB\tAMBIENTE DOCENTE 09
-181\tCPU\t69588-14\tLENOVO\tTHINKCENTRE M73\tMJ01FSCA\tFCCBB\tAMBIENTE DOCENTE 09
-182\tESTABILIZADOR\t59316-11\t@FASE\tFEST-10\t10104218\tFCCBB\tAMBIENTE DOCENTE 09
-183\tTECLADO\t69587-14\tLENOVO\tSK-8825\t3645701\tFCCBB\tAMBIENTE DOCENTE 10
-184\tMONITOR\t69403-14\tLENOVO\tLT213SWA\tV5285801\tFCCBB\tAMBIENTE DOCENTE 10
-185\tCPU\t69604-14\tLENOVO\tA12A00\tWJ01FSCC\tFCCBB\tAMBIENTE DOCENTE 10
-186\tESTABILIZADOR\tS/N\tEASY POWER\tEP1200\t40066710804\tFCCBB\tAMBIENTE DOCENTE 10
-187\tTECLADO\t69593-14\tLENOVO\tKU-0225\t5933901\tFCCBB\tAMBIENTE DOCENTE 11
-188\tMONITOR\t80242-19\tHP\tE233\tCNC8371871\tFCCBB\tAMBIENTE DOCENTE 11
-189\tCPU\t69608-14\tLENOVO\tA12A00\tMJ01BQ12\tFCCBB\tAMBIENTE DOCENTE 11
-190\tESTABILIZADOR\tS/N\t@FASE\tFES10\t22082575\tFCCBB\tAMBIENTE DOCENTE 11
-191\tTECLADO\t49817-08\tHP\tKB-0316\tBC3370DVBV7360\tFCCBB\tAMBIENTE DOCENTE 12
-192\tMONITOR\t69392-14\tLENOVO\tLT2013SWA\tV5286368\tFCCBB\tAMBIENTE DOCENTE 12
-193\tCPU\t69586-14\tLENOVO\tTHINKCENTRE M73\tMJ01FSCT\tFCCBB\tAMBIENTE DOCENTE 12
-194\tESTABILIZADOR\t60169-11\tELISE\tPOWER SAFE\t11052200\tFCCBB\tAMBIENTE DOCENTE 12
-195\tESTABILIZADOR\t49148-08\t@FASE\tFES10\t8016015\tFCCBB\tAMBIENTE DOCENTE 12
-196\tTECLADO\t78372-18\tHP\tKU-1469\tBEXJL0B5YB28AR\tFCCBB\tAMBIENTE DOCENTE 14
-197\tMONITOR\t78185-18\tHP\tB214A\tCNC8222BYW\tFCCBB\tAMBIENTE DOCENTE 14
-198\tESTABILIZADOR\t54117-09\tSAKURA\tS/N\tS/N\tFCCBB\tAMBIENTE DOCENTE 14
-199\tTECLADO\t78302-18\tHP\tKU-1469\tBEXJL0B5YB28A7\tFCCBB\tAMBIENTE DOCENTE 15
-200\tMONITOR\t78148-18\tHP\tV214A\tCNC8222CJW\tFCCBB\tAMBIENTE DOCENTE 15
-201\tCPU\t78301-18\tHP\tPRODESK 600 G4SFF\tMXL8351Q7G\tFCCBB\tAMBIENTE DOCENTE 15
-202\tESTABILIZADOR\tS/N\tFORZA\tFVR-902\t2433-19598049\tFCCBB\tAMBIENTE DOCENTE 15
-203\tIMPRESORA\t82427-19\tEPSON\tHP INK TANK 315\tZ4B04-80074\tFCCBB\tAMBIENTE DOCENTE 15
-204\tTECLADO\t01204-21\tHP\tHSA-C001K\t7CL12000B3\tFCCBB\tLABORATORIO BIOQUIMICA
-205\tMONITOR\t01190-21\tHP\tHSD-0043-K\t3CM1122LQQ\tFCCBB\tLABORATORIO BIOQUIMICA
-206\tCPU\t01203-21\tHP\tHP PRODESK 400 G7\t1CZ11909JR\tFCCBB\tLABORATORIO BIOQUIMICA
-207\tUPS\t07192-25\t@FASE\tAUR-650-LCD-USB\tEL4325100493\tFCCBB\tLABORATORIO BIOQUIMICA
-208\tUPS\t06561-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B0039\tFCCBB\tLABORATORIO BIOQUIMICA
-209\tPROYECTOR MULTIMEDIA\t79614-18\tEPSON\tBRIGHTLINK695WI+\tX28E8900206\tFCCBB\tLABORATORIO BIOQUIMICA
-210\tUPS\t74993-17\tEMERSON\tGX74-1000RT230E\t1602200195AFDF3\tFCCBB\tLABORATORIO BIOQUIMICA
-211\tTECLADO\t78274-18\tHP\tQ-1469\tBEXJL0B5YB25JG\tFCCBB\tOFICINA DOCENTE 16
-212\tMONITOR\t78167-18\tHP\tV214A\tCNC8222CJQ\tFCCBB\tOFICINA DOCENTE 16
-213\tCPU\t78273-18\tHP\tPRODESK 600 G4SFF\tMXL8351Q1D\tFCCBB\tOFICINA DOCENTE 16
-214\tESTABILIZADOR\t49074-08\t@FASE\tFES-10\t8015900\tFCCBB\tOFICINA DOCENTE 16
-215\tCPU\t02089-25\tHP\tHP PRO SFF 400 G9\t4CE526D293\tFIZ\tSALA LECTURA
-216\tMONITOR\t01878-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500312A\tFIZ\tSALA LECTURA
-217\tTECLADO\tS/N\tHP\tTPA-D005K\tBKTAR0A\tFIZ\tSALA LECTURA
-218\tUPS\t07568-25\t@FASE\tAUR-650-LCD-USB\tEL43251007228\tFIZ\tSALA LECTURA
-219\tMONITOR\t01837-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY601030B\tFIZ\tSALA LECTURA
-220\tCPU\t02209-25\tHP\tHP PRO SSF 400 G9\t4CE13BWMY\tFIZ\tSALA LECTURA
-221\tUPS\t07567-25\t@FASE\tAUR-650-LCD-USB\tEL4325100703\tFIZ\tSALA LECTURA
-222\tTECLADO\tS/N\tHP\tTPA-D005K\tBKTAR0CCPK062T\tFIZ\tSALA LECTURA
-223\tIMPRESORA\t00527-25\tEPSON\tEM-C8100\tXCVD001115\tFIZ\tGESTION ACADEMICA
-224\tUPS\t05896-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100582\tFIZ\tGESTION ACADEMICA
-225\tMONITOR\t01215-24\tLENOVO\tD22238FD0\t63DCKAR6WWV90DW1R2\tFIZ\tGESTION ACADEMICA
-226\tCPU\t01596-24\tHP\tHP ELITE 800 G9\tMXL4413R79\tFIZ\tGESTION ACADEMICA
-227\tTECLADO\t00196-24\tHP\tTPAP001K\tBKTAR0DTJJ9KZN\tFIZ\tGESTION ACADEMICA
-228\tMONITOR\t01162-24\tLENOVO\tD22238FD0\t63DCKAR6WWV90DW165\tFIZ\tADMINISTRACION/CONTABILIDAD
-229\tTECLADO\tS/N\tHP\tS/N\tS/N\tFIZ\tADMINISTRACION/CONTABILIDAD
-230\tCPU\t01600-24\tHP\tHP ELITE 800 G9\tMXL4413RJL\tFIZ\tADMINISTRACION/CONTABILIDAD
-231\tIMPRESORA\t005396-25\tEPSON\tWF-C5891\tXCRC007076\tFIZ\tADMINISTRACION/CONTABILIDAD
-232\tUPS\t05897-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101281\tFIZ\tADMINISTACION/CONTABILIDAD
-233\tUPS\t07619-25\t@FASE\tAUR-650-LCD-USB\tEL4325100320\tFIZ\tADMINISTACION/CONTABILIDAD
-234\tUPS\tS/N\t@FASE\tS/N\tS/N\tFIZ\tLAB ANATO-FISIOLOGIA Y REPR. ANIMAL
-235\tMONITOR\t78116-18\tHP\tV214A\tCNC82228YT\tFIZ\tLAB ANATO-FISIOLOGIA Y REPR. ANIMAL
-236\tCPU\t78813-18\tHP\tHP RODESK 600 G4 SFF\tMXL8351R4Q\tFIZ\tLAB ANATO-FISIOLOGIA Y REPR. ANIMAL
-237\tTECLADO\t78814-18\tHP\tKU-1469\tBEXJL0B5YB25FM\tFIZ\tLAB ANATO-FISIOLOGIA Y REPR. ANIMAL
-238\tUPS\t07645-25\t@FASE\tAUR-650-LCD-USB\tEL4325100242\tFIZ\tLAB ANATO-FISIOLOGIA Y REPR. ANIMAL
-239\tMONITOR\t01218-24\tLENOVO\tD22238FD0\t63DCKAR6WWV90DW2KK\tFIZ\tDECANATO
-240\tCPU\t01431-24\tHP\tHP ELITE 800 G9\tMXL4413RCG\tFIZ\tDECANATO
-241\tTECLADO\t01431-24\tHP\tTPA-P00IK\tBKTAR0DTJJ9KSZ\tFIZ\tDECANATO
-242\tUPS\t06959-25\t@FASE\tAUR-650-LCD-USB\tEL4325100383\tFIZ\tDECANATO
-243\tMONITOR\t01220-28\tLENOVO\tD22238FD0\t63DCKAR6WWV90DW2L6\tFIZ\tMESA DE PARTES
-244\tCPU\t01595-24\tHP\tHP ELITE 800 G9\tMXL4413RBM\tFIZ\tMESA DE PARTES
-245\tTECLADO\t01595-24\tHP\tTPA-P00IK\tBKTAR0DTJJ9QFZ\tFIZ\tMESA DE PARTES
-246\tUPS\t07658-25\t@FASE\tAUR-650-LCD-USB\tEL4325100227\tFIZ\tMESA DE PARTES
-247\tIMPRESORA\t00741-25\tEPSON\tL14150\tX6QL036575\tFIZ\tDEPARTAMENTO ACAD PRODUCCION ANIMAL
-248\tUPS\t05868-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100398\tFIZ\tDEPARTAMENTO ACAD PRODUCCION ANIMAL
-249\tMONITOR\t69404-14\tLENOVO\t60ABAARTWW\tV5285944\tFCCCBB\tLAB PESQUERIA-SALA CULTIVO DE MICROALGAS -B
-250\tCPU\t65461-13\tHP\tHP PRO DESK 600 G1 SFF\tMXL3461LJS\tFCCBB\tLAB PESQUERIA-SALA CULTIVO DE MICROALGAS-B
-251\tTECLADO\t69589-14\tLENOVO\tSK-8825\t3646611\tFCCBB\tLAB PESQUERIA-SALA CULTIVO DE MICROALGAS-B
-252\tUPS\t07329-25\t@FASE\tAUR-650-LCD-USB\tEL4325200097\tFCCBB\tLAB PESQUERIA-SALA CULTIVO DE MICROALGAS-B
-253\tMONITOR\t01181-21\tHP\tHP P22H G4\t3CM1122LQP\tFCCBB\tOFICINA ADMINISTRATIVA
-254\tCPU\t01205-21\tHP\tHP PRODESK 400 G7\t1CZ1190B06\tFCCBB\tOFICINA ADMINISTRATIVA
-255\tUPS\t06796-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101243\tFCCBB\tOFICINA ADMINISTRATIVA
-256\tTECLADO\t01194-21\tHP\tKU-1469\tBEXJLOBGA3859P\tFCCBB\tOFICINA ADMINISTRATIVA
-257\tIMPRESORA\t82225-19\tEPSON\tL6171\tX4ET007793\tFCCBB\tOFICINA ADMINISTRATIVA
-258\tMONITOR\t77972-18\tHP\tV214A\tCNC8222BZC\tFCCBB\tLAB. MICROBIOLOGIA E.
-259\tCPU\t01209-21\tHP\tHP PRODESK 400 G7\t1CZ11909SM\tFCCBB\tLAB. MICROBIOLOGIA E.
-260\tUPS\t05907-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100593\tFCCBB\tLAB. MICROBIOLOGIA E.
-261\tTECLADO\t78284-18\tHP\tKU-1469\tBEXLJ0B5YB25EH\tFCCBB\tLAB. MICROBIOLOGIA E.
-262\tPROYECTOR MULTIMEDIA\t64643-13\tSONY\tVPL-EX276\t5001219\tFCCBB\tLAB. MICROBIOLOGIA E.
-263\tUPS\t07669-25\t@FASE\tAUR-650-LCD-USB\tEL4325200064\tFIZ\tSala de Lectura
-264\tMONITOR\t01867-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500042A\tFIZ\tSala de Lectura
-265\tCPU\t02092-25\tHP\tHP Pro SFF 400 G9\t4CE513BWT2\tFIZ\tSala de Lectura
-266\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05GZ\tFIZ\tSala de Lectura
-267\tUPS\t07583-25\t@FASE\tAUR-650-LCD-USB\tEL4325100295\tFIZ\tSala de Lectura
-268\tMONITOR\t01693-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY400050N\tFIZ\tSala de Lectura
-269\tCPU\t02449-25\tHP\tHP Pro SFF 400 G9\t4CE513BW8H\tFIZ\tSala de Lectura
-270\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05F0\tFIZ\tSala de Lectura
-271\tUPS\t06926-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101290\tFIZ\tSala de Sustentacion
-272\tPROYECTOR\t63243-12\tEPSON\tBrightLink 485WI +\tQTUF250100L\tFIZ\tSala de Sustentacion
-273\tUPS\t07618-25\t@FASE\tAUR-650-LCD-USB\tEL4325100319\tFIZ\tSala de Lectura Preferencial
-274\tMONITOR\t01946-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY300002P\tFIZ\tSala de Lectura Preferencial
-275\tCPU\t02231-25\tHP\tHP Pro SFF 400 G9\t4CE526D25H\tFIZ\tSala de Lectura Preferencial
-276\tUPS\t07660-25\t@FASE\tAUR-650-LCD-USB\tEL4325100239\tFIZ\tSala de Lectura Preferencial
-277\tMONITOR\t01796-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600410L\tFIZ\tSala de Lectura Preferencial
-278\tCPU\t02091-25\tHP\tHP Pro SFF 400 G9\t4CE513BW40\tFIZ\tSala de Lectura Preferencial
-279\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05EH\tFIZ\tSala de Lectura Preferencial
-280\tUPS\t05606-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00186\tFIZ\tLaboratorio de Nutricion
-281\tCPU\t61883-12\tHP\tHP Pro 3400 Series MT\tMXL2012TJN\tFIZ\tLaboratorio de Nutricion
-282\tPROYECTOR\t63245-12\tEPSON\tBrightLink 485WI +\tQTUF2600039L\tFIZ\tLaboratorio de Nutricion
-283\tUPS\t07624-25\t@FASE\tAUR-650-LCD-USB\tEL4325100577\tFIZ\tLaboratorio de Nutricion
-284\tMONITOR\t01834-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500027N\tFIZ\tLaboratorio de Nutricion
-285\tCPU\t02203-25\tHP\tHP Pro SFF 400 G9\t4CE513BWHB\tFIZ\tLaboratorio de Nutricion
-286\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK062F\tFIZ\tLaboratorio de Nutricion
-287\tUPS\t07670-25\t@FASE\tAUR-650-LCD-USB\tEL4325200048\tFIZ\tLaboratorio de Nutricion
-288\tMONITOR\t01835-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY601181M\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-289\tCPU\t02204-25\tHP\tHP Pro SFF 400 G9\t4CE513BWRW\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-290\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05GR\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-291\tUPS\t07671-25\t@FASE\tAUR-650-LCD-USB\tEL4325200458\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-292\tMONITOR\t78133-18\tHP\tV214a\tCNC8222C09\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-293\tCPU\t78887-18\tHP\tProDesk 600 G4 SFF\tMXL8351PGH\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-294\tTECLADO\t78888-18\tHP\tKU-1469\tBEXJL0B5YB233V\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-295\tPROYECTOR\t80108-19\tEPSON\tBL 695WI +\tX28E9300125\tFIZ\tLaboratorio de Lecheria y Productos Lacteos
-296\tPROYECTOR\t79593-18\tEPSON\tBL 695WI +\tX28E8X00002\tFIZ\tLaboratorio de Anatomia - Fisiologia - Reproduccion Animal
-297\tUPS\t07674-25\t@FASE\tAUR-650-LCD-USB\tEL4325100245\tFIZ\tSala de Sesiones
-298\tMONITOR\t01830-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500638T\tFIZ\tSala de Sesiones
-299\tCPU\t02170-25\tHP\tHP Pro SFF 400 G9\t4CE513BWN1\tFIZ\tSala de Sesiones
-300\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05R7\tFIZ\tSala de Sesiones
-301\tIMPRESORA\t00535-25\tEPSON\tWorkForce Pro WF-C5891\tXCRC007119\tFIZ\tUnidad de Postgrado
-302\tUPS\t05878-25\t@FASE\tAUR-1000-LCD-USB\tEL6325100375\tFIZ\tUnidad de Postgrado
-303\tPROYECTOR\t63244-12\tEPSON\tBrightLink 485WI +\tQTUF250114L\tFIZ\tSala de Sesiones
-304\tUPS\t05874-25\t@FASE\tAUR-650-LCD-USB\tEL4325100378\tFIZ\tUnidad de Investigacion
-305\tMONITOR\t01221-24\tLENOVO\tC24-40\t63DCKAR6WWV90DW17L\tFIZ\tUnidad de Investigacion
-306\tCPU\t01597-24\tHP\tHP Elite SFF 800 G9\tMXL439435X\tFIZ\tUnidad de Investigacion
-307\tTECLADO\t01597-24\tHP\tTPA-P001K\tBKTAR0DTJJ3U5N\tFIZ\tUnidad de Investigacion
-308\tUPS\t07694-25\t@FASE\tAUR-650-LCD-USB\tEL4325200455\tFIZ\tDepartamento Académico de Producción Animal
-309\tMONITOR\t01831-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500468F\tFIZ\tDepartamento Académico de Producción Animal
-310\tCPU\t02171-25\tHP\tHP Pro SFF 400 G9\t4CE504BBPQ\tFIZ\tDepartamento Académico de Producción Animal
-311\tTECLADO\tS/N\tHP\tTPA-P001K\tBKTAR0D42KFPOQ\tFIZ\tDepartamento Académico de Producción Animal
-312\tUPS\t05599-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00582\tFIZ\tAULA 04
-313\tPROYECTOR\t80126-19\tEPSON\tBL 695WI +\tS/N\tFIZ\tAULA 04
-314\tPROYECTOR\t80107-19\tEPSON\tBL 695WI +\tX28E9300019\tFIZ\tAULA 05
-315\tUPS\t05590-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00204\tFIZ\tAULA 05
-316\tMONITOR\t01183-21\tHP\tHSD-0043-K\t3CM1122RW7\tFFCCBB\tLABORATORIO DE PESQUERIA A
-317\tUPS\t07118-25\t@FASE\tAUR-650-LCD-USB\tEL4325100106\tFFCCBB\tLABORATORIO DE PESQUERIA A
-318\tCPU\t01215-21\tHP\tHP ProDesk 400 G7 Small\t1CZ11909RM\tFFCCBB\tLABORATORIO DE PESQUERIA A
-319\tPROYECTOR\t79624-18\tEPSON\tBL 695WI +\tX28E8900008\tFFCCBB\tLABORATORIO DE PESQUERIA A
-320\tTECLADO\t01216-21\tHP\tHSA-C001K\tBJRNH0B9HF46EV\tFFCCBB\tLABORATORIO DE PESQUERIA A
-321\tCPU\t81408-18\tHP\tHP ProDesk 600 G4 SFF\tMXL9303VLJ\tFFCCBB\tLABORATORIO DE PARASITOLOGIA
-322\tMONITOR\t80289-19\tHP\tE233\tCNC83718QN\tFFCCBB\tLABORATORIO DE PARASITOLOGIA
-323\tTECLADO\t78788-18\tHP\tKU-1469\tBEXJL0B5YB28E2\tFFCCBB\tLABORATORIO DE PARASITOLOGIA
-324\tUPS\t07103-25\t@FASE\tAUR-650-LCD-USB\tEL4325100122\tFFCCBB\tLABORATORIO DE PARASITOLOGIA
-325\tPROYECTOR\t71703-16\tEPSON\tH723A\tWFBFB11876L\tFFCCBB\tLABORATORIO DE PARASITOLOGIA
-326\tPROYECTOR\t80106-19\tEPSON\tBL 695WI +\tX28E9300027\tFFCCBB\tLABORATORIO DE MICROBIOLOGIA A
-327\tUPS\t05595-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00185\tFFCCBB\tLABORATORIO DE MICROBIOLOGIA A
-328\tMONITOR\t01179-21\tHP\tHSD-0043-K\t3CM1122LR2\tFFCCBB\tLABORATORIO DE ANALISIS CLINICO
-329\tCPU\t01211-21\tHP\tHP ProDesk 400 G7 Small\t1CZ11909V0\tFFCCBB\tLABORATORIO DE ANALISIS CLINICO
-330\tUPS\t06883-25\t@FASE\tAUR-1000-LCD-USB\tEL6325101289\tFFCCBB\tLABORATORIO DE ANALISIS CLINICO
-331\tPROYECTOR\t80105-19\tEPSON\tBL 695WI +\tX28E9300101\tFFCCBB\tLABORATORIO DE MICROBIOLOGIA D
-332\tUPS\t05594-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00197\tFFCCBB\tLABORATORIO DE MICROBIOLOGIA D
-333\tPANTALLA\t01934-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600383X\tFCCBB\tLAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS
-334\tCPU\t02129-25\tHP\tHP PRO SFF 400 G9\t4CE526D2C9\tFCCBB\tLAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS
-335\tUPS\t0768-25\t@FASE\tAUR-650-LCD-USB\tEL4325200563\tFCCBB\tLAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS
-336\tTECLADO\tS/N\tHP\tTPA-D005K\tBKTAR0AWYLWDID\tFCCBB\tLAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS
-337\tPANTALLA\t03572-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600739J\tFCCBB\tCENTRO DE COMPUTO
-338\tCPU\tEN MANTENIMIENTO\t------\t------\t------\tFCCBB\tCENTRO DE COMPUTO
-339\tUPS\t07700-25\t@FASE\tAUR-650-LCD-USB\tEL4325100237\tFCCBB\tCENTRO DE COMPUTO
-340\tTECLADO\tEN MANTENIMIENTO\t------\t------\t------\tFCCBB\tCENTRO DE COMPUTO
-341\tPANTALLA\t03695-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY400200H\tFCCBB\tCENTRO DE COMPUTO
-342\tCPU\t04478-25\tHP\tHP PRO SFF 400 G9\t4CE522BMHS\tFCCBB\tCENTRO DE COMPUTO
-343\tUPS\t07710-25\t@FASE\tAUR-650-LCD-USB\tEL4325100681\tFCCBB\tCENTRO DE COMPUTO
-344\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPKQ4K6\tFCCBB\tCENTRO DE COMPUTO
-345\tPANTALLA\t03793-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY601119N\tFCCBB\tCENTRO DE COMPUTO
-346\tCPU\t04246-25\tHP\tHP PRO SFF 400 G9\t4CE513BWBW\tFCCBB\tCENTRO DE COMPUTO
-347\tUPS\t07409-25\t@FASE\tAUR-650-LCD-USB\tEL4325100584\tFCCBB\tCENTRO DE COMPUTO
-348\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05LL\tFCCBB\tCENTRO DE COMPUTO
-349\tPANTALLA\t03795-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600556R\tFCCBB\tCENTRO DE COMPUTO
-350\tCPU\t04486-25\tHP\tHP PRO SFF 400 G9\t4CE513BWK0\tFCCBB\tCENTRO DE COMPUTO
-351\tUPS\t07696-25\t@FASE\tAUR-650-LCD-USB\tEL4325100656\tFCCBB\tCENTRO DE COMPUTO
-352\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05TG\tFCCBB\tCENTRO DE COMPUTO
-353\tPANTALLA\t03575-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600480Y\tFCCBB\tCENTRO DE COMPUTO
-354\tCPU\t04511-25\tHP\tHP PRO SFF 400 G9\t4CE526D28Q\tFCCBB\tCENTRO DE COMPUTO
-355\tUPS\t07424-25\t@FASE\tAUR-650-LCD-USB\tELL4325100598\tFCCBB\tCENTRO DE COMPUTO
-356\tTECLADO\tS/N\tHP\tTPA-D005K\tBKTAR0AWYKWDIN\tFCCBB\tCENTRO DE COMPUTO
-357\tPANTALLA\t03621-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500405H\tFCCBB\tCENTRO DE COMPUTO
-358\tCPU\t04528-25\tHP\tHP PRO SFF 400 G9\t4CE526D2CQ\tFCCBB\tCENTRO DE COMPUTO
-359\tUPS\t07714-25\t@FASE\tAUR-650-LCD-USB\tEL4325100655\tFCCBB\tCENTRO DE COMPUTO
-360\tTECLADO\tS/N\tHP\tTPA-D005K\tBKTAR0ZWYKWDEE\tFCCBB\tCENTRO DE COMPUTO
-361\tPANTALLA\t03694-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY500377K\tFCCBB\tCENTRO DE COMPUTO
-362\tCPU\t04086-25\tHP\tHP PRO SFF 400 G9\t4CE13BWF0\tFCCBB\tCENTRO DE COMPUTO
-363\tUPS\t07699-25\t@FASE\tAUR-650-LCD-USB\tEL4325100267\tFCCBB\tCENTRO DE COMPUTO
-364\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05PC\tFCCBB\tCENTRO DE COMPUTO
-365\tPANTALLA\t03574-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY400449N\tFCCBB\tCENTRO DE COMPUTO
-366\tCPU\t04342-25\tHP\tHP PRO SFF 400 G9\t4CE522BMMJ\tFCCBB\tCENTRO DE COMPUTO
-367\tUPS\t07683-25\t@FASE\tAUR-650-LCD-USB\tEL4325100669\tFCCBB\tCENTRO DE COMPUTO
-368\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPKQ40X\tFCCBB\tCENTRO DE COMPUTO
-369\tPANTALLA\t03696-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600473X\tFCCBB\tCENTRO DE COMPUTO
-370\tCPU\t04481-25\tHP\tHP PRO SFF 400 G9\t4CE526D2BD\tFCCBB\tCENTRO DE COMPUTO
-371\tUPS\t07716-25\t@FASE\tAUR-650-LCD-USB\tEL4325100262\tFCCBB\tCENTRO DE COMPUTO
-372\tTECLADO\tS/N\tHP\tTPA-D005K\tBKTAR0AWYKWDJ9\tFCCBB\tCENTRO DE COMPUTO
-373\tPROYECTOR\t79449-18\tEPSON\tBL 595 WI+\tX28E8900144\tFCCBB\tCENTRO DE COMPUTO
-374\tPANTALLA\t01187-21\tHP\tHP P22H G4 21.5\t3CM1122LDV\tFCCBB\tLAB DE ZOOLOGIA
-375\tCPU\t01197-21\tHP\tHP PRODESK 400 G7\t1CZ11909VT\tFCCBB\tLAB DE ZOOLOGIA
-376\tESTABILIZADOR\t49266-08\t@FASE\tFES-10\t8015997\tFCCBB\tLAB DE ZOOLOGIA
-377\tTECLADO\t78376-18\tHP\tKU-1469\tBEXJL0B5YB26TO\tFCCBB\tLAB DE ZOOLOGIA
-378\tLAPTOP\t72310-17\tHP\tHP 240 G4\t5CG544008B\tFCCBB\tLAB DE ZOOLOGIA
-379\tMONITOR\t03626-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600788W\tFCCBB\tSALA COMPUTO
-380\tCPU\t04507-25\tHP\tHP PRO SFF 400 G9\t4CE513BWG6\tFCCBB\tSALA COMPUTO
-381\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05T5\tFCCBB\tSALA COMPUTO
-382\tUPS\t7695-25\t@FASE\tAUR-650-LCD-USB\tEL4325100652\tFCCBB\tSALA COMPUTO
-383\tMONITOR\t03758-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600299R\tFCCBB\tSALA COMPUTO
-384\tCPU\t04503-25\tHP\tHP PRO SFF 400 G9\t4CE437BNS4\tFCCBB\tSALA COMPUTO
-385\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPJTC0K\tFCCBB\tSALA COMPUTO
-386\tUPS\t07412-25\t@FASE\tAUR-650-LCD-USB\tEL4325100559\tFCCBB\tSALA COMPUTO
-387\tMONITOR\t03625-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY400280M\tFCCBB\tSALA COMPUTO
-388\tCPU\t04489-25\tHP\tHP PRO SFF 400 G9\t4CE513BW8W\tFCCBB\tSALA COMPUTO
-389\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05LX\tFCCBB\tSALA COMPUTO
-390\tUPS\t07729-25\t@FASE\tAUR-650-LCD-USB\tEL4325100653\tFCCBB\tSALA COMPUTO
-391\tMONITOR\t03693-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY60031BT\tFCCBB\tSALA COMPUTO
-392\tCPU\t04494-25\tHP\tHP PRO SFF 400 G9\t4CE513BWP7\tFCCBB\tSALA COMPUTO
-393\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05RR\tFCCBB\tSALA COMPUTO
-394\tUPS\t07715-25\t@FASE\tAUR-650-LCD-USB\tEL4325100278\tFCCBB\tSALA COMPUTO
-395\tMONITOR\t03552-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY60067N\tFCCBB\tSALA COMPUTO
-396\tCPU\t04501-25\tHP\tHP PRO SFF 400 G9\t4CE522BNPQ\tFCCBB\tSALA COMPUTO
-397\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPKQB84\tFCCBB\tSALA COMPUTO
-398\tUPS\t07719-25\t@FASE\tAUR-650-LCD-USB\tEL4325100248\tFCCBB\tSALA COMPUTO
-399\tMONITOR\t03554-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY501003T\tFCCBB\tSALA COMPUTO
-400\tCPU\t04512-25\tHP\tHP PRO SFF 400 G9\t4CE513BWB0\tFCCBB\tSALA COMPUTO
-401\tTECLADO\tS/N\tHP\tTPA-L001K\tBKTAR0CCPK05M8\tFCCBB\tSALA COMPUTO
-402\tUPS\t07703-25\t@FASE\tAUR-650-LCD-USB\tEL4325100236\tFCCBB\tSALA COMPUTO
-403\tMONITOR\t03816-25\tSAMSUNG\tS24D400GAL\t0WUXHNAY600499X\tFCCBB\tSALA COMPUTO
-404\tCPU\t04496-25\tHP\tHP PRO SFF 400 G9\t4CE526D251\tFCCBB\tSALA COMPUTO
-405\tTECLADO\tS/N\tHP\tTPA-L001K\t9CT5170D99\tFCCBB\tSALA COMPUTO
-406\tUPS\t05600-25\t@FASE\tAUR-1000-LCD-USB\tEL6324B00586\tFCCBB\tLAB. ZOOLOGIA
-407\tLAPTOP\t74998-17\tDELL\tLatitude E6540\t8F51Q72\tFFCCBB\tLABORATORIO DE BIOLOGIA MOLECULAR DE ENFERMEDADES INFECCIOSAS Y GENETICAS`;
-
-    function parseInitialBaseRecords() {
-      return RAW_INITIAL_407.trim().split("\n").map(line => {
-        const cols = line.split("\t");
-        return {
-          ID: parseInt(cols[0], 10),
-          EQUIPO: (cols[1] || "").trim().toUpperCase(),
-          COD_PATRIMONIAL: (cols[2] || "").trim().toUpperCase(),
-          MARCA: (cols[3] || "").trim().toUpperCase(),
-          MODELO: (cols[4] || "").trim().toUpperCase(),
-          SERIE: (cols[5] || "").trim().toUpperCase(),
-          FACULTAD: (cols[6] || "").trim().toUpperCase(),
-          AREA: (cols[7] || "").trim().toUpperCase(),
-          SOURCE: "BASE_407"
-        };
-      });
+    const savedUrl = localStorage.getItem("unprg_sheets_url");
+    if (savedUrl) {
+      document.getElementById("sheets-url").value = savedUrl;
+      syncFromCloud();
     }
-
-    // =========================================================================
-    // 2. REGLAS DE AUTOCOMPLETADO POR PATRÓN DE SERIE (UNPRG)
-    // =========================================================================
-    const SERIES_RULES = [
-      { prefixes: ["0WUX"], equipo: "PANTALLA", marca: "SAMSUNG", modelo: "S24D400GAL", variantes: ["S24D400GAL"] },
-      { prefixes: ["3CM"], equipo: "PANTALLA", marca: "HP", modelo: "P22H G4", variantes: ["P22H G4", "HSD-0131-K", "P24 G5", "HSD-0043-K"] },
-      { prefixes: ["CNC"], equipo: "MONITOR", marca: "HP", modelo: "V214A", variantes: ["V214A", "E233", "HS7ND-9101-A"] },
-      { prefixes: ["63DCKAR", "V9-"], equipo: "MONITOR", marca: "LENOVO", modelo: "D22238FD0", variantes: ["D22238FD0", "C24-40"] },
-      { prefixes: ["V528"], equipo: "MONITOR", marca: "LENOVO", modelo: "LT2013EWA", variantes: ["LT2013EWA", "LT213SWA"] },
-      { prefixes: ["4CE"], equipo: "CPU", marca: "HP", modelo: "HP PRO SFF 400 G9", variantes: ["HP PRO SFF 400 G9"] },
-      { prefixes: ["MXL4"], equipo: "CPU", marca: "HP", modelo: "HP ELITE SFF 800 G9", variantes: ["HP ELITE SFF 800 G9"] },
-      { prefixes: ["MXL83", "MXL9"], equipo: "CPU", marca: "HP", modelo: "HP PRODESK 600 G4 SFF", variantes: ["HP PRODESK 600 G4 SFF"] },
-      { prefixes: ["1CZ"], equipo: "CPU", marca: "HP", modelo: "HP PRODESK 400 G7", variantes: ["HP PRODESK 400 G7"] },
-      { prefixes: ["MJ01", "WJ01"], equipo: "CPU", marca: "LENOVO", modelo: "THINKCENTRE M73", variantes: ["THINKCENTRE M73", "A12A00"] },
-      { prefixes: ["EL43", "ELL43"], equipo: "UPS", marca: "@FASE", modelo: "AUR-650-LCD-USB", variantes: ["AUR-650-LCD-USB"] },
-      { prefixes: ["EL63"], equipo: "UPS", marca: "@FASE", modelo: "AUR-1000-LCD-USB", variantes: ["AUR-1000-LCD-USB"] },
-      { prefixes: ["BKTAR", "BXTAR"], equipo: "TECLADO", marca: "HP", modelo: "TPA-L001K", variantes: ["TPA-L001K", "TPA-P001K", "TPA-D005K"] },
-      { prefixes: ["BEXJ", "BECJ", "BEXL"], equipo: "TECLADO", marca: "HP", modelo: "KU-1469", variantes: ["KU-1469"] },
-      { prefixes: ["7CL", "76L"], equipo: "TECLADO", marca: "HP", modelo: "HSA-C001K", variantes: ["HSA-C001K"] },
-      { prefixes: ["XCRC", "XBJZ"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WF-5891", variantes: ["WF-5891", "WF-5890"] },
-      { prefixes: ["XCVD"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WORKFORCE PRO EM-C8100", variantes: ["WORKFORCE PRO EM-C8100"] },
-      { prefixes: ["X28E", "QTUF"], equipo: "PROYECTOR", marca: "EPSON", modelo: "BL 695WI+", variantes: ["BL 695WI+", "BRIGHTLINK 485WI+"] }
-    ];
-
-    const TIPOS_EQUIPO = [
-      { id: "CPU", label: "🖥️ CPU" },
-      { id: "PANTALLA", label: "🖵 PANTALLA" },
-      { id: "MONITOR", label: "🖥️ MONITOR" },
-      { id: "UPS", label: "🔋 UPS" },
-      { id: "IMPRESORA", label: "🖨️ IMPRESORA" },
-      { id: "PANTALLA INTERACTIVA", label: "📲 PANT. INTERACTIVA" },
-      { id: "PROYECTOR", label: "📽️ PROYECTOR" },
-      { id: "TECLADO", label: "⌨️ TECLADO" },
-      { id: "LAPTOP", label: "💻 LAPTOP" },
-      { id: "ESCANER", label: "📠 ESCÁNER" },
-      { id: "ESTABILIZADOR", label: "⚡ ESTABILIZADOR" }
-    ];
-
-    // =========================================================================
-    // 3. ESTRUCTURA COMPLETA DE DEPENDENCIAS Y ÁREAS DE LA UNPRG
-    // =========================================================================
-    const AREAS_FACULTAD = [
-      "DECANATO",
-      "SECRETARIA DE DECANATO",
-      "ADMINISTRACION Y CONTABILIDAD",
-      "MESA DE PARTES",
-      "GRADOS Y TITULOS",
-      "ASUNTOS PEDAGOGICOS",
-      "UNIDAD DE INVESTIGACION",
-      "UNIDAD DE POSGRADO",
-      "DEPARTAMENTO ACADEMICO",
-      "ESCUELA PROFESIONAL",
-      "SALA DE LECTURA",
-      "SALA DE LECTURA PREFERENCIAL",
-      "SALA DE SUSTENTACION",
-      "SALA DE SESIONES",
-      "CENTRO DE COMPUTO",
-      "SALA DE COMPUTO",
-      "SOPORTE TECNICO",
-      "LABORATORIOS ESPECIALIZADOS",
-      "AULAS / AMBIENTES DOCENTES"
-    ];
-
-    const UNPRG_STRUCTURE = {
-      "14 FACULTADES UNPRG": [
-        {
-          code: "FIZ",
-          name: "FIZ - Facultad de Ingeniería Zootecnia",
-          areas: [
-            ...AREAS_FACULTAD,
-            "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL",
-            "LAB. DE PRODUCTOS CARNICOS",
-            "LAB. DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL",
-            "LAB. DE NUTRICION",
-            "LAB. DE LECHERIA Y PRODUCTOS LACTEOS",
-            "AULA 04",
-            "AULA 05"
-          ]
-        },
-        {
-          code: "FCCBB",
-          name: "FCCBB - Facultad de Ciencias Biológicas",
-          areas: [
-            ...AREAS_FACULTAD,
-            "LAB. DE PESQUERIA A",
-            "LAB. DE PESQUERIA B",
-            "LAB. PESQUERIA - SALA CULTIVO DE MICROALGAS B",
-            "LAB. DE MICROBIOLOGIA A",
-            "LAB. DE MICROBIOLOGIA B",
-            "LAB. DE MICROBIOLOGIA C",
-            "LAB. DE MICROBIOLOGIA D",
-            "LAB. DE MICROBIOLOGIA E",
-            "LAB. DE BROMATOLOGIA",
-            "LAB. DE BIOLOGIA MOLECULAR",
-            "LAB. DE BIOLOGIA MOLECULAR, ENFERMEDADES INFECCIOSAS Y GENETICAS",
-            "LAB. DE ECOLOGIA",
-            "LAB. DE BIOQUIMICA",
-            "LAB. DE PARASITOLOGIA",
-            "LAB. DE ANALISIS CLINICO",
-            "LAB. DE ZOOLOGIA",
-            "MUSEO",
-            "SALA DE MICROSCOPIA ESPECIALIZADA 1",
-            "AMBIENTE DOCENTE 04",
-            "AMBIENTE DOCENTE 08",
-            "AMBIENTE DOCENTE 09",
-            "AMBIENTE DOCENTE 10",
-            "AMBIENTE DOCENTE 11",
-            "AMBIENTE DOCENTE 12",
-            "AMBIENTE DOCENTE 14",
-            "AMBIENTE DOCENTE 15",
-            "OFICINA DOCENTE 16"
-          ]
-        },
-        { code: "FAG", name: "FAG - Facultad de Agronomía", areas: [...AREAS_FACULTAD] },
-        { code: "FACEAC", name: "FACEAC - Fac. Ciencias Económicas, Administrativas y Contables", areas: [...AREAS_FACULTAD] },
-        { code: "FACHSE", name: "FACHSE - Fac. Ciencias Histórico Sociales y Educación", areas: [...AREAS_FACULTAD] },
-        { code: "FCJP", name: "FCJP - Facultad de Derecho y Ciencia Política", areas: [...AREAS_FACULTAD] },
-        { code: "FACFYM", name: "FACFYM - Fac. Ciencias Físicas y Matemáticas", areas: [...AREAS_FACULTAD] },
-        { code: "FICSA", name: "FICSA - Fac. Ingeniería Civil, Sistemas y Arquitectura", areas: [...AREAS_FACULTAD] },
-        { code: "FIQIA", name: "FIQIA - Fac. Ingeniería Química e Industrias Alimentarias", areas: [...AREAS_FACULTAD] },
-        { code: "FIME", name: "FIME - Fac. Ingeniería Mecánica y Eléctrica", areas: [...AREAS_FACULTAD] },
-        { code: "FIA", name: "FIA - Facultad de Ingeniería Agrícola", areas: [...AREAS_FACULTAD] },
-        { code: "FMH", name: "FMH - Facultad de Medicina Humana", areas: [...AREAS_FACULTAD] },
-        { code: "FE", name: "FE - Facultad de Enfermería", areas: [...AREAS_FACULTAD] },
-        { code: "FMV", name: "FMV - Facultad de Medicina Veterinaria", areas: [...AREAS_FACULTAD] }
-      ],
-      "ALTA DIRECCIÓN Y CONTROL": [
-        { code: "RECTORADO", name: "RECTORADO", areas: ["DESPACHO RECTORAL", "SECRETARIA", "ASESORIA"] },
-        { code: "VICERRECTORADO ACADEMICO", name: "VICERRECTORADO ACADEMICO", areas: ["DESPACHO VRACAD", "SECRETARIA", "MESA DE PARTES"] },
-        { code: "VICERRECTORADO DE INVESTIGACION", name: "VICERRECTORADO DE INVESTIGACION", areas: ["DESPACHO VRINV", "SECRETARIA", "MESA DE PARTES"] },
-        { code: "TRIBUNAL DE HONOR UNIVERSITARIO", name: "TRIBUNAL DE HONOR UNIVERSITARIO", areas: ["SALA DE AUDIENCIAS", "SECRETARIA"] },
-        { code: "DEFENSORIA UNIVERSITARIA", name: "DEFENSORIA UNIVERSITARIA", areas: ["ATENCION AL ESTUDIANTE", "JEFATURA"] },
-        { code: "ORGANO DE CONTROL INSTITUCIONAL (OCI)", name: "ORGANO DE CONTROL INSTITUCIONAL (OCI)", areas: ["AUDITORIA", "JEFATURA OCI", "ARCHIVO"] }
-      ],
-      "ASESORAMIENTO Y APOYO": [
-        {
-          code: "SECRETARIA GENERAL",
-          name: "SECRETARIA GENERAL",
-          areas: ["GRADOS Y TITULOS", "TRAMITE DOCUMENTARIO", "ARCHIVO CENTRAL", "ACTAS Y CERTIFICADOS", "JEFATURA"]
-        },
-        {
-          code: "DIRECCION GENERAL DE ADMINISTRACION (DGA)",
-          name: "DIRECCION GENERAL DE ADMINISTRACION (DGA)",
-          areas: ["CONTABILIDAD", "TESORERIA", "ABASTECIMIENTO", "SERVICIOS GENERALES", "RECURSOS HUMANOS", "INVERSIONES", "DIRECCION DGA"]
-        },
-        {
-          code: "OFICINA DE TECNOLOGIAS DE LA INFORMACION",
-          name: "OFICINA DE TECNOLOGIAS DE LA INFORMACION",
-          areas: ["SOPORTE TECNICO", "DESARROLLO DE SISTEMAS", "REDES Y SERVIDORES", "JEFATURA OTI"]
-        },
-        { code: "ASESORIA JURIDICA", name: "ASESORIA JURIDICA", areas: ["JEFATURA", "AREA LEGAL", "MESA DE PARTES"] },
-        { code: "PLANEAMIENTO Y PRESUPUESTO", name: "PLANEAMIENTO Y PRESUPUESTO", areas: ["PLANEAMIENTO", "PRESUPUESTO", "MODERNIZACION", "UNIDAD FORMULADORA"] },
-        { code: "GESTION DE LA CALIDAD", name: "GESTION DE LA CALIDAD", areas: ["ACREDITACION Y LICENCIAMIENTO", "JEFATURA"] },
-        { code: "COOPERACION TECNICA", name: "COOPERACION TECNICA", areas: ["CONVENIOS", "MOVILIDAD ACADEMICA", "JEFATURA"] },
-        { code: "COMUNICACION INSTITUCIONAL", name: "COMUNICACION INSTITUCIONAL", areas: ["PRENSA Y DIFUSION", "PROTOCOLO", "JEFATURA"] }
-      ],
-      "POSGRADO Y DIRECCIONES": [
-        { code: "ESCUELA DE POSGRADO", name: "ESCUELA DE POSGRADO", areas: ["DIRECCION", "ADMISION POSGRADO", "GRADOS Y TITULOS", "AULAS POSGRADO", "SOPORTE TECNICO"] },
-        { code: "DIRECCION DE SERVICIOS ACADEMICOS", name: "DIRECCION DE SERVICIOS ACADEMICOS", areas: ["UNIDAD DE BIBLIOTECAS", "REGISTROS ACADEMICOS", "DIRECCION"] },
-        { code: "DIRECCION DE ADMISION", name: "DIRECCION DE ADMISION", areas: ["INSCRIPCIONES", "COMPUTO ADMISION", "DIRECCION"] },
-        { code: "BIENESTAR UNIVERSITARIO", name: "BIENESTAR UNIVERSITARIO", areas: ["SERVICIO SOCIAL", "SERVICIO MEDICO", "RECREACION Y DEPORTE", "COMEDOR UNIVERSITARIO"] },
-        { code: "RESPONSABILIDAD SOCIAL", name: "RESPONSABILIDAD SOCIAL", areas: ["PROYECCION SOCIAL", "CENTROS DE EXTENSION", "DIRECCION"] },
-        { code: "INSTITUTOS DE INVESTIGACION", name: "INSTITUTOS DE INVESTIGACION", areas: ["PRODUCCION DE BIENES Y SERVICIOS", "INCUBADORA DE EMPRESAS", "INNOVACION Y TRANSFERENCIA TECNOLOGICA", "INSTITUTO DE INVESTIGACION / EDITORIAL"] }
-      ]
-    };
-
-    // =========================================================================
-    // 4. ESTADO GLOBAL Y REGLAS ANTIDUPLICADOS
-    // =========================================================================
-    const BASE_RECORDS_407 = parseInitialBaseRecords();
-    let localNewRecords = []; // Registros guardados localmente en esta sesión/dispositivo
-    let cloudRecords = [];    // Registros traídos desde Google Sheets (/exec)
-    let scriptUrl = "";
-    let isCloudConnected = false;
-    let isDuplicateBlocked = false;
-    let html5QrCode = null;
-    let currentScanTarget = null;
-    let cloudPanelOpen = true;
-
-    // Valores genéricos que NO disparan bloqueo de duplicados
-    const IGNORED_GENERIC_SERIES = new Set(["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "------", "PC-ESCRITORIO"]);
-    const IGNORED_GENERIC_PATRIMONIAL = new Set(["", "S/N", "EN MANTENIMIENTO", "------"]);
-
-    // Equipos principales que jamás pueden compartir Código Patrimonial entre sí
-    const MAIN_EQUIPMENT_TYPES = new Set([
-      "CPU", "PANTALLA", "MONITOR", "UPS", "IMPRESORA",
-      "PROYECTOR", "PROYECTOR MULTIMEDIA", "PANTALLA INTERACTIVA",
-      "LAPTOP", "LAPTOP PORTATIL", "ESCANER", "ESTABILIZADOR"
-    ]);
-
-    // =========================================================================
-    // 5. AUDIO DE CONFIRMACIÓN Y ALARMA DE ERROR (WEB AUDIO API)
-    // =========================================================================
-    function playTone(type = "ok") {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        if (type === "ok") {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(1100, ctx.currentTime);
-          gain.gain.setValueAtTime(0.25, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.16);
-        } else {
-          // Pitido grave doble de error/duplicado
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(180, ctx.currentTime);
-          osc.frequency.setValueAtTime(140, ctx.currentTime + 0.22);
-          gain.gain.setValueAtTime(0.32, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.45);
-        }
-      } catch (e) {
-        // Ignorar si el navegador bloquea audio sin gesto previo
-      }
-    }
-
-    function showToast(message, type = "success") {
-      const container = document.getElementById("toastContainer");
-      const toast = document.createElement("div");
-      const styles = {
-        success: "bg-emerald-500 text-slate-950 border-emerald-200",
-        warning: "bg-amber-400 text-slate-950 border-amber-100",
-        error: "bg-rose-600 text-white border-rose-200"
-      };
-      toast.className = `${styles[type] || styles.success} font-black text-base px-4 py-3.5 rounded-2xl shadow-2xl border-2 text-center transition-all duration-300`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = "0";
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    // =========================================================================
-    // 6. CONSOLIDACIÓN DE BASE MAESTRA Y ESCUDO ANTIDUPLICADOS
-    // =========================================================================
-    function getUnifiedMasterRecords() {
-      // Unifica: Base 407 + Registros de la Nube + Registros Locales Nuevos (evitando colisión de ID)
-      const mapByKey = new Map();
-
-      BASE_RECORDS_407.forEach(r => {
-        mapByKey.set(`BASE_${r.ID}`, r);
-      });
-
-      cloudRecords.forEach(r => {
-        const key = r.ID ? `CLOUD_${r.ID}_${r.SERIE}_${r.COD_PATRIMONIAL}` : `CLOUD_${r.SERIE}_${r.COD_PATRIMONIAL}`;
-        mapByKey.set(key, { ...r, SOURCE: "CLOUD" });
-      });
-
-      localNewRecords.forEach(r => {
-        const key = `LOCAL_${r.ID}_${r.SERIE}_${r.COD_PATRIMONIAL}`;
-        mapByKey.set(key, r);
-      });
-
-      return Array.from(mapByKey.values());
-    }
-
-    function checkDuplicateEquipment() {
-      const serie = document.getElementById("serieInput").value.trim().toUpperCase();
-      const pat = document.getElementById("patrimonialInput").value.trim().toUpperCase();
-      const equipoActual = document.getElementById("equipoInput").value.trim().toUpperCase();
-
-      const allRecords = getUnifiedMasterRecords();
-      let foundMatch = null;
-      let matchReason = "";
-
-      // 1. Verificar SERIE (jamás puede repetirse salvo valores genéricos)
-      if (!IGNORED_GENERIC_SERIES.has(serie)) {
-        const dupSerie = allRecords.find(r => r.SERIE === serie);
-        if (dupSerie) {
-          foundMatch = dupSerie;
-          matchReason = `La SERIE "${serie}" ya está registrada en el sistema.`;
-        }
-      }
-
-      // 2. Verificar COD PATRIMONIAL (no puede repetirse en el mismo tipo de equipo ni entre equipos principales)
-      if (!foundMatch && !IGNORED_GENERIC_PATRIMONIAL.has(pat)) {
-        const dupPat = allRecords.find(r => {
-          if (r.COD_PATRIMONIAL !== pat) return false;
-          // Si aún no se eligió tipo de equipo, cualquier coincidencia patrimonial alerta
-          if (!equipoActual) return true;
-          // Si es el mismo tipo de equipo (ej. CPU vs CPU, o PANTALLA vs MONITOR)
-          const eqNormActual = equipoActual === "MONITOR" ? "PANTALLA" : equipoActual;
-          const eqNormExist = r.EQUIPO === "MONITOR" ? "PANTALLA" : r.EQUIPO;
-          if (eqNormActual === eqNormExist) return true;
-          // Si ambos son equipos principales (ej. CPU vs UPS), tampoco pueden compartir patrimonial
-          if (MAIN_EQUIPMENT_TYPES.has(equipoActual) && MAIN_EQUIPMENT_TYPES.has(r.EQUIPO)) return true;
-          // Permite caso real UNPRG donde CPU y TECLADO comparten patrimonial (ej. 01601-24)
-          return false;
-        });
-
-        if (dupPat) {
-          foundMatch = dupPat;
-          matchReason = `El CÓD. PATRIMONIAL "${pat}" ya está asignado a otro equipo.`;
-        }
-      }
-
-      const banner = document.getElementById("duplicateAlertBanner");
-      const saveBtn = document.getElementById("saveRecordBtn");
-
-      if (foundMatch) {
-        const wasAlreadyBlocked = isDuplicateBlocked;
-        isDuplicateBlocked = true;
-        saveBtn.disabled = true;
-
-        document.getElementById("duplicateAlertReason").textContent = matchReason;
-        document.getElementById("duplicateAlertDetails").innerHTML = `
-          <div>🆔 <strong>ID:</strong> #${foundMatch.ID} &nbsp;|&nbsp; 🖥️ <strong>Equipo:</strong> ${foundMatch.EQUIPO}</div>
-          <div>🏭 <strong>Marca / Modelo:</strong> ${foundMatch.MARCA} - ${foundMatch.MODELO}</div>
-          <div>🏷️ <strong>Cód. Patrimonial:</strong> ${foundMatch.COD_PATRIMONIAL} &nbsp;|&nbsp; 🔢 <strong>Serie:</strong> ${foundMatch.SERIE}</div>
-          <div>🏛️ <strong>Ubicación Registrada:</strong> ${foundMatch.FACULTAD} &rarr; ${foundMatch.AREA}</div>
-        `;
-        banner.classList.remove("hidden");
-
-        if (!wasAlreadyBlocked) {
-          playTone("error");
-          if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
-        }
-      } else {
-        isDuplicateBlocked = false;
-        saveBtn.disabled = false;
-        banner.classList.add("hidden");
-      }
-    }
-
-    // =========================================================================
-    // 7. INICIALIZACIÓN Y SELECTORES EN CASCADA
-    // =========================================================================
-    function initApp() {
-      // Cargar estado guardado
-      try {
-        const savedUrl = localStorage.getItem("unprg_gsheet_url");
-        if (savedUrl) {
-          scriptUrl = savedUrl;
-          document.getElementById("scriptUrlInput").value = savedUrl;
-        }
-        const savedLocal = localStorage.getItem("unprg_local_new_records");
-        if (savedLocal) {
-          localNewRecords = JSON.parse(savedLocal);
-        }
-        const savedNextId = localStorage.getItem("unprg_next_id");
-        if (savedNextId) {
-          document.getElementById("nextIdInput").value = savedNextId;
-        }
-      } catch (e) {
-        console.error("Error leyendo localStorage:", e);
-      }
-
-      // Poblar selector de Facultades / Dependencias
-      const facSelect = document.getElementById("facultadSelect");
-      Object.entries(UNPRG_STRUCTURE).forEach(([groupLabel, items]) => {
-        const optgroup = document.createElement("optgroup");
-        optgroup.label = groupLabel;
-        items.forEach(item => {
-          const opt = document.createElement("option");
-          opt.value = item.code;
-          opt.textContent = item.name;
-          optgroup.appendChild(opt);
-        });
-        facSelect.appendChild(optgroup);
-      });
-
-      renderEquipoButtons();
-      updateCountersAndBadges();
-      renderTable();
-
-      // Si hay URL de Google Sheets guardada, sincronizar automáticamente al abrir
-      if (scriptUrl) {
-        syncFromCloud(false);
-      }
-    }
-
-    function renderEquipoButtons() {
-      const grid = document.getElementById("equipoButtonsGrid");
-      const currentVal = document.getElementById("equipoInput").value;
-      grid.innerHTML = "";
-
-      TIPOS_EQUIPO.forEach(eq => {
-        const isSelected = currentVal === eq.id;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.onclick = () => {
-          selectEquipo(eq.id);
-          checkDuplicateEquipment();
-        };
-        btn.className = isSelected
-          ? "bg-amber-400 text-slate-950 border-2 border-white font-black p-3 rounded-xl text-xs sm:text-sm shadow-lg transition text-left sm:text-center"
-          : "bg-slate-950 hover:bg-slate-800 text-slate-200 border-2 border-slate-700 font-bold p-3 rounded-xl text-xs sm:text-sm transition text-left sm:text-center";
-        btn.textContent = eq.label;
-        grid.appendChild(btn);
-      });
-    }
-
-    function selectEquipo(equipoId) {
-      document.getElementById("equipoInput").value = equipoId;
-      renderEquipoButtons();
-    }
-
-    function onFacultadChange() {
-      const selectedCode = document.getElementById("facultadSelect").value;
-      const areaSelect = document.getElementById("areaSelect");
-      const customWrapper = document.getElementById("customAreaWrapper");
-      areaSelect.innerHTML = "";
-      customWrapper.classList.add("hidden");
-
-      if (!selectedCode) {
-        areaSelect.innerHTML = '<option value="">-- Primero elija Facultad / Dependencia --</option>';
-        return;
-      }
-
-      let foundAreas = [];
-      Object.values(UNPRG_STRUCTURE).forEach(group => {
-        const match = group.find(item => item.code === selectedCode);
-        if (match) foundAreas = match.areas;
-      });
-
-      const defaultOpt = document.createElement("option");
-      defaultOpt.value = "";
-      defaultOpt.textContent = "-- Seleccionar Área / Oficina / Lab --";
-      areaSelect.appendChild(defaultOpt);
-
-      foundAreas.forEach(areaName => {
-        const opt = document.createElement("option");
-        opt.value = areaName;
-        opt.textContent = areaName;
-        areaSelect.appendChild(opt);
-      });
-
-      const customOpt = document.createElement("option");
-      customOpt.value = "__CUSTOM__";
-      customOpt.textContent = "✏️ OTRA AREA (ESCRIBIR)...";
-      areaSelect.appendChild(customOpt);
-    }
-
-    function onAreaSelectChange() {
-      const val = document.getElementById("areaSelect").value;
-      const customWrapper = document.getElementById("customAreaWrapper");
-      if (val === "__CUSTOM__") {
-        customWrapper.classList.remove("hidden");
-        document.getElementById("customAreaInput").focus();
-      } else {
-        customWrapper.classList.add("hidden");
-      }
-    }
-
-    function getSelectedAreaValue() {
-      const val = document.getElementById("areaSelect").value;
-      if (val === "__CUSTOM__") {
-        return document.getElementById("customAreaInput").value.trim().toUpperCase();
-      }
-      return val.trim().toUpperCase();
-    }
-
-    // =========================================================================
-    // 8. CONEXIÓN EN TIEMPO REAL CON EXCEL COMPARTIDO (GOOGLE APPS SCRIPT)
-    // =========================================================================
-    function toggleCloudPanel() {
-      cloudPanelOpen = !cloudPanelOpen;
-      const body = document.getElementById("cloudPanelBody");
-      const chevron = document.getElementById("cloudPanelChevron");
-      if (cloudPanelOpen) {
-        body.classList.remove("hidden");
-        chevron.textContent = "▼";
-      } else {
-        body.classList.add("hidden");
-        chevron.textContent = "▶";
-      }
-    }
-
-    function updateCloudIndicator(connected, labelText) {
-      isCloudConnected = connected;
-      const dot = document.getElementById("cloudStatusDot");
-      const text = document.getElementById("cloudStatusText");
-      if (connected) {
-        dot.className = "w-3 h-3 rounded-full bg-emerald-400 inline-block shadow shadow-emerald-400";
-        text.className = "text-xs sm:text-sm font-extrabold text-emerald-400";
-        text.textContent = labelText || "Conectado a Excel Compartido";
-      } else {
-        dot.className = "w-3 h-3 rounded-full bg-amber-400 inline-block";
-        text.className = "text-xs sm:text-sm font-bold text-amber-300";
-        text.textContent = labelText || "Modo Local / Sin Conexión";
-      }
-    }
-
-    function saveAndSyncCloudUrl() {
-      const rawUrl = document.getElementById("scriptUrlInput").value.trim();
-      if (!rawUrl) {
-        scriptUrl = "";
-        localStorage.removeItem("unprg_gsheet_url");
-        updateCloudIndicator(false, "Modo Local / Sin Conexión");
-        showToast("URL borrada. Trabajando en modo local.", "warning");
-        return;
-      }
-
-      if (!rawUrl.startsWith("https://script.google.com/")) {
-        playTone("error");
-        showToast("La URL debe empezar con https://script.google.com/...", "error");
-        return;
-      }
-
-      scriptUrl = rawUrl;
-      localStorage.setItem("unprg_gsheet_url", scriptUrl);
-      syncFromCloud(true);
-    }
-
-    async function syncFromCloud(showFeedback = true) {
-      if (!scriptUrl) {
-        if (showFeedback) showToast("Primero pega la URL de Google Apps Script.", "warning");
-        return;
-      }
-
-      updateCloudIndicator(false, "Sincronizando con Excel Compartido...");
-
-      try {
-        const response = await fetch(scriptUrl, { method: "GET" });
-        const json = await response.json();
-
-        if (json && json.status === "ok" && Array.isArray(json.registros)) {
-          cloudRecords = json.registros.map(r => ({
-            ID: parseInt(r.id, 10) || 0,
-            EQUIPO: String(r.equipo || "").trim().toUpperCase(),
-            COD_PATRIMONIAL: String(r.codPatrimonial || "").trim().toUpperCase(),
-            MARCA: String(r.marca || "").trim().toUpperCase(),
-            MODELO: String(r.modelo || "").trim().toUpperCase(),
-            SERIE: String(r.serie || "").trim().toUpperCase(),
-            FACULTAD: String(r.facultad || "").trim().toUpperCase(),
-            AREA: String(r.area || "").trim().toUpperCase(),
-            SOURCE: "CLOUD"
-          }));
-
-          // Ajustar el próximo ID automáticamente al mayor encontrado en toda la base
-          const all = getUnifiedMasterRecords();
-          const maxId = all.reduce((max, item) => (item.ID > max ? item.ID : max), 407);
-          const nextIdField = document.getElementById("nextIdInput");
-          if (maxId + 1 > parseInt(nextIdField.value, 10)) {
-            nextIdField.value = maxId + 1;
-            localStorage.setItem("unprg_next_id", nextIdField.value);
-          }
-
-          updateCloudIndicator(true, "Conectado a Excel Compartido");
-          const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          document.getElementById("lastSyncText").textContent = `Última sincronización: ${nowStr} (${cloudRecords.length} en nube)`;
-
-          updateCountersAndBadges();
-          renderTable();
-          checkDuplicateEquipment();
-
-          if (showFeedback) {
-            playTone("ok");
-            showToast(`✅ Conectado. ${cloudRecords.length} registros sincronizados desde Excel.`, "success");
-          }
-        } else {
-          throw new Error("Respuesta inesperada del script");
-        }
-      } catch (err) {
-        console.error("Error sincronizando con Google Sheets:", err);
-        updateCloudIndicator(false, "Modo Local / Error de Red");
-        if (showFeedback) {
-          playTone("error");
-          showToast("No se pudo conectar al Excel Compartido. Revisa la URL o tu conexión.", "error");
-        }
-      }
-    }
-
-    async function sendRecordToCloud(record) {
-      if (!scriptUrl) return false;
-
-      const payload = {
-        id: record.ID,
-        equipo: record.EQUIPO,
-        codPatrimonial: record.COD_PATRIMONIAL,
-        marca: record.MARCA,
-        modelo: record.MODELO,
-        serie: record.SERIE,
-        facultad: record.FACULTAD,
-        area: record.AREA
-      };
-
-      try {
-        // Primero intentamos lectura estándar CORS para confirmar respuesta JSON del servidor
-        const response = await fetch(scriptUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-
-        const text = await response.text();
-        try {
-          const data = JSON.parse(text);
-          if (data.result === "duplicate") {
-            return "DUPLICATE_SERVER";
-          }
-          if (data.result === "success") {
-            return true;
-          }
-        } catch (parseErr) {
-          // Si el navegador redirigió en modo opaco pero respondió 200 OK
-          if (response.ok) return true;
-        }
-        return true;
-      } catch (err) {
-        console.warn("Envío directo falló, guardando en cola offline:", err);
-        return false;
-      }
-    }
-
-    async function flushOfflineQueue() {
-      if (!scriptUrl) {
-        showToast("Configura primero la URL de Excel Compartido arriba.", "warning");
-        return;
-      }
-
-      const pendingItems = localNewRecords.filter(r => r.SYNC_STATUS === "PENDING");
-      if (pendingItems.length === 0) {
-        showToast("No hay registros pendientes por subir.", "success");
-        return;
-      }
-
-      showToast(`Subiendo ${pendingItems.length} equipo(s) pendientes...`, "warning");
-      let uploadedCount = 0;
-
-      for (const item of pendingItems) {
-        const res = await sendRecordToCloud(item);
-        if (res === true) {
-          item.SYNC_STATUS = "SYNCED";
-          uploadedCount++;
-        } else if (res === "DUPLICATE_SERVER") {
-          item.SYNC_STATUS = "DUPLICATE_SKIPPED";
-        }
-      }
-
-      persistLocalRecords();
-      updateCountersAndBadges();
-      renderTable();
-
-      if (uploadedCount > 0) {
-        playTone("ok");
-        updateCloudIndicator(true, "Conectado a Excel Compartido");
-        showToast(`☁️ ${uploadedCount} registro(s) subidos al Excel Compartido.`, "success");
-        syncFromCloud(false);
-      } else {
-        playTone("error");
-        showToast("No se pudieron subir los pendientes. Verifica tu conexión.", "error");
-      }
-    }
-
-    // =========================================================================
-    // 9. ESCÁNER DE CÓDIGOS DE BARRAS (html5-qrcode)
-    // =========================================================================
-    function startScanner(target) {
-      currentScanTarget = target;
-      const modal = document.getElementById("scannerModal");
-      const title = document.getElementById("scannerTargetTitle");
-
-      title.textContent = target === "SERIE"
-        ? "📷 Escaneando N° de SERIE"
-        : "🏷️ Escaneando CÓD. PATRIMONIAL";
-
-      modal.classList.remove("hidden");
-
-      if (!html5QrCode) {
-        html5QrCode = new Html5Qrcode("reader");
-      }
-
-      const config = {
-        fps: 12,
-        qrbox: { width: 290, height: 140 },
-        aspectRatio: 1.5
-      };
-
-      html5QrCode.start(
-        { facingMode: "environment" },
-        config,
-        (decodedText) => onBarcodeDetected(decodedText),
-        () => {}
-      ).catch(err => {
-        console.error("Error cámara:", err);
-        playTone("error");
-        showToast("No se pudo abrir la cámara. Verifica permisos o digita el código.", "error");
-        stopScanner();
-      });
-    }
-
-    function onBarcodeDetected(rawCode) {
-      const cleanCode = rawCode.trim().toUpperCase();
-      if (!cleanCode) return;
-
-      stopScanner();
-
-      if (currentScanTarget === "SERIE") {
-        document.getElementById("serieInput").value = cleanCode;
-        onSerieChanged(cleanCode);
-        if (!isDuplicateBlocked) {
-          playTone("ok");
-          if (navigator.vibrate) navigator.vibrate(90);
-          showToast(`Serie capturada: ${cleanCode}`, "success");
-        }
-      } else if (currentScanTarget === "PATRIMONIAL") {
-        document.getElementById("patrimonialInput").value = cleanCode;
-        onPatrimonialChanged(cleanCode);
-        if (!isDuplicateBlocked) {
-          playTone("ok");
-          if (navigator.vibrate) navigator.vibrate(90);
-          showToast(`Cód. Patrimonial capturado: ${cleanCode}`, "success");
-        }
-      }
-    }
-
-    function stopScanner() {
-      document.getElementById("scannerModal").classList.add("hidden");
-      if (html5QrCode && html5QrCode.isScanning) {
-        html5QrCode.stop().catch(() => {});
-      }
-    }
-
-    // =========================================================================
-    // 10. AUTOCOMPLETADO INTELIGENTE Y VALIDACIÓN EN TIEMPO REAL
-    // =========================================================================
-    function onSerieChanged(rawValue) {
-      const serie = rawValue.trim().toUpperCase();
-      const feedback = document.getElementById("patternFeedback");
-      const suggestionsBox = document.getElementById("modelSuggestions");
-      suggestionsBox.innerHTML = "";
-
-      if (!serie || serie === "S/N") {
-        feedback.className = "text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800";
-        feedback.textContent = serie === "S/N"
-          ? "Equipo marcado Sin Serie (S/N). Selecciona equipo, marca y modelo."
-          : "Esperando lectura de serie para autocompletar...";
-        checkDuplicateEquipment();
-        return;
-      }
-
-      let matchedRule = null;
-      let matchedPrefix = "";
-
-      for (const rule of SERIES_RULES) {
-        for (const prefix of rule.prefixes) {
-          if (serie.startsWith(prefix) && prefix.length > matchedPrefix.length) {
-            matchedRule = rule;
-            matchedPrefix = prefix;
-          }
-        }
-      }
-
-      if (matchedRule) {
-        selectEquipo(matchedRule.equipo);
-        document.getElementById("marcaInput").value = matchedRule.marca;
-        document.getElementById("modeloInput").value = matchedRule.modelo;
-
-        feedback.className = "text-sm font-extrabold px-3 py-2.5 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-500";
-        feedback.textContent = `✅ Prefijo "${matchedPrefix}": ${matchedRule.equipo} ${matchedRule.marca} (${matchedRule.modelo})`;
-
-        if (matchedRule.variantes && matchedRule.variantes.length > 1) {
-          const label = document.createElement("span");
-          label.className = "text-xs font-extrabold text-amber-300 self-center mr-1";
-          label.textContent = "Variantes:";
-          suggestionsBox.appendChild(label);
-
-          matchedRule.variantes.forEach(variant => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.textContent = variant;
-            btn.onclick = () => {
-              document.getElementById("modeloInput").value = variant;
-            };
-            btn.className = "px-2.5 py-1 bg-amber-400/20 hover:bg-amber-400 hover:text-slate-950 text-amber-300 border border-amber-400/50 rounded-lg text-xs font-extrabold transition";
-            suggestionsBox.appendChild(btn);
+    updateNextId();
+    renderRecentTable();
+    updateOfflineBadge();
+  };
+
+  function updateAreas() {
+    const fac = document.getElementById("facultad").value;
+    const datalist = document.getElementById("areas-list");
+    datalist.innerHTML = "";
+    (UNPRG_STRUCTURE[fac] || []).forEach(area => {
+      const opt = document.createElement("option");
+      opt.value = area;
+      datalist.appendChild(opt);
+    });
+  }
+
+  // 4. REGLAS DE AUTOCOMPLETADO POR SERIE UNPRG
+  const SERIES_RULES = [
+    { prefix: "0WUX", equipo: "PANTALLA", marca: "SAMSUNG", models: ["S24D400GAL"] },
+    { prefix: "3CM", equipo: "PANTALLA", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
+    { prefix: "CNC", equipo: "PANTALLA", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
+    { prefix: "63DCKAR", equipo: "PANTALLA", marca: "LENOVO", models: ["D22238FD0", "C24-40"] },
+    { prefix: "V9-", equipo: "PANTALLA", marca: "LENOVO", models: ["C24-40"] },
+    { prefix: "V528", equipo: "PANTALLA", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
+    { prefix: "4CE", equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
+    { prefix: "MXL4", equipo: "CPU", marca: "HP", models: ["HP ELITE SFF 800 G9"] },
+    { prefix: "MXL83", equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF"] },
+    { prefix: "MXL9", equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF"] },
+    { prefix: "1CZ", equipo: "CPU", marca: "HP", models: ["HP PRODESK 400 G7"] },
+    { prefix: "MJ01", equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73", "A12A00"] },
+    { prefix: "EL43", equipo: "UPS", marca: "@FASE", models: ["AUR-650-LCD-USB"] },
+    { prefix: "EL63", equipo: "UPS", marca: "@FASE", models: ["AUR-1000-LCD-USB"] },
+    { prefix: "BKTAR", equipo: "TECLADO", marca: "HP", models: ["TPA-L001K", "TPA-P001K", "TPA-D005K"] },
+    { prefix: "BEXJ", equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
+    { prefix: "7CL", equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
+    { prefix: "XCRC", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
+    { prefix: "XBJZ", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
+    { prefix: "XCVD", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
+    { prefix: "X28E", equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+", "BL 595 WI+"] },
+    { prefix: "QTUF", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
+  ];
+
+  function onSerieChange() {
+    const val = document.getElementById("serie").value.trim().toUpperCase();
+    const autoAlert = document.getElementById("alert-auto");
+    const variantsDiv = document.getElementById("model-variants");
+    autoAlert.style.display = "none";
+    variantsDiv.style.display = "none";
+    variantsDiv.innerHTML = "";
+
+    for (const rule of SERIES_RULES) {
+      if (val.startsWith(rule.prefix)) {
+        selectEquipo(rule.equipo);
+        document.getElementById("marca").value = rule.marca;
+        document.getElementById("modelo").value = rule.models[0];
+        autoAlert.textContent = `✨ Autocompletado: ${rule.equipo} ${rule.marca} (${rule.models[0]})`;
+        autoAlert.style.display = "block";
+
+        if (rule.models.length > 1) {
+          variantsDiv.style.display = "flex";
+          rule.models.forEach(m => {
+            const chip = document.createElement("span");
+            chip.className = "chip";
+            chip.textContent = m;
+            chip.onclick = () => { document.getElementById("modelo").value = m; };
+            variantsDiv.appendChild(chip);
           });
         }
-      } else {
-        feedback.className = "text-sm font-bold px-3 py-2.5 rounded-xl bg-amber-950/60 text-amber-300 border border-amber-600/60";
-        feedback.textContent = `ℹ️ Prefijo "${serie.slice(0, 4)}" nuevo. Verifica Tipo, Marca y Modelo.`;
+        break;
       }
+    }
+    handleInputValidation();
+  }
 
-      // Validar inmediatamente si la serie ya existe
-      checkDuplicateEquipment();
+  function selectEquipo(name) {
+    document.getElementById("equipo").value = name;
+    document.querySelectorAll("#equipo-chips .chip").forEach(c => {
+      c.classList.toggle("active", c.textContent === name);
+    });
+  }
+
+  // 5. ESCUDO ANTIDUPLICADOS
+  function handleInputValidation() {
+    const pat = document.getElementById("cod-patrimonial").value.trim().toUpperCase();
+    const ser = document.getElementById("serie").value.trim().toUpperCase();
+    const dupAlert = document.getElementById("alert-duplicate");
+    const saveBtn = document.getElementById("btn-save");
+
+    const ignoreList = ["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"];
+    let duplicateMsg = "";
+
+    if (!ignoreList.includes(pat)) {
+      if (INITIAL_PATRIMONIALS.has(pat)) {
+        duplicateMsg = `⛔ BLOQUEADO: El Código Patrimonial "${pat}" ya existe en los 407 registros iniciales.`;
+      }
+      const inSession = sessionRecords.find(r => r.codPatrimonial.toUpperCase() === pat);
+      if (inSession) {
+        duplicateMsg = `⛔ BLOQUEADO: El Código Patrimonial "${pat}" ya fue registrado en ${inSession.facultad} - ${inSession.area} (ID ${inSession.id}).`;
+      }
+      const inCloud = cloudRecords.find(r => String(r.codPatrimonial).toUpperCase() === pat);
+      if (inCloud) {
+        duplicateMsg = `⛔ BLOQUEADO: El Código Patrimonial "${pat}" ya existe en el Excel Compartido (${inCloud.facultad} - ${inCloud.area}).`;
+      }
     }
 
-    function onPatrimonialChanged(rawValue) {
-      const val = rawValue.trim().toUpperCase();
-      const feedback = document.getElementById("patrimonialFeedback");
-
-      if (!val) {
-        feedback.className = "text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800";
-        feedback.textContent = "Formato esperado: 5 dígitos + guion + año (ej. 01862-25).";
-        checkDuplicateEquipment();
-        return;
+    if (!duplicateMsg && !ignoreList.includes(ser)) {
+      const serSession = sessionRecords.find(r => r.serie.toUpperCase() === ser);
+      if (serSession) {
+        duplicateMsg = `⛔ BLOQUEADO: La Serie "${ser}" ya fue registrada en ${serSession.facultad} - ${serSession.area}.`;
       }
-
-      if (val === "S/N") {
-        feedback.className = "text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-amber-300 border border-amber-500/40";
-        feedback.textContent = "Registrado como Sin Código Patrimonial (S/N).";
-        checkDuplicateEquipment();
-        return;
+      const serCloud = cloudRecords.find(r => String(r.serie).toUpperCase() === ser);
+      if (serCloud) {
+        duplicateMsg = `⛔ BLOQUEADO: La Serie "${ser}" ya existe en el Excel Compartido (${serCloud.facultad} - ${serCloud.area}).`;
       }
-
-      const match = val.match(/^(\d{4,6})-(\d{2})$/);
-      if (match) {
-        const yearShort = parseInt(match[2], 10);
-        const currentYearShort = new Date().getFullYear() % 100;
-        if (yearShort > currentYearShort) {
-          feedback.className = "text-sm font-extrabold px-3 py-2.5 rounded-xl bg-amber-950 text-amber-300 border border-amber-500";
-          feedback.textContent = `⚠️ Año "-${match[2]}" (20${match[2]}) parece futuro. Verifica el sticker.`;
-        } else {
-          feedback.className = "text-sm font-extrabold px-3 py-2.5 rounded-xl bg-emerald-950 text-emerald-300 border border-emerald-500";
-          feedback.textContent = `✅ Formato válido (Año registro: 20${match[2]}).`;
-        }
-      } else {
-        feedback.className = "text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700";
-        feedback.textContent = "Verificando código en la base de datos...";
-      }
-
-      // Validar inmediatamente si el código patrimonial ya existe
-      checkDuplicateEquipment();
     }
 
-    function setSinSerie() {
-      document.getElementById("serieInput").value = "S/N";
-      onSerieChanged("S/N");
-    }
-
-    function setSinPatrimonial() {
-      document.getElementById("patrimonialInput").value = "S/N";
-      onPatrimonialChanged("S/N");
-    }
-
-    function setMarca(marca) {
-      document.getElementById("marcaInput").value = marca;
-    }
-
-    // =========================================================================
-    // 11. GUARDADO DE EQUIPO (CON BLOQUEO ANTIDUPLICADOS Y ENVÍO A LA NUBE)
-    // =========================================================================
-    async function saveRecord() {
-      // Doble verificación de seguridad antiduplicados
-      checkDuplicateEquipment();
-      if (isDuplicateBlocked) {
-        playTone("error");
-        showToast("🛑 Registro bloqueado: Este equipo ya existe en el inventario.", "error");
-        return;
-      }
-
-      const facultad = document.getElementById("facultadSelect").value.trim().toUpperCase();
-      const area = getSelectedAreaValue();
-      const equipo = document.getElementById("equipoInput").value.trim().toUpperCase();
-      const codPatrimonial = document.getElementById("patrimonialInput").value.trim().toUpperCase();
-      const marca = document.getElementById("marcaInput").value.trim().toUpperCase();
-      const modelo = document.getElementById("modeloInput").value.trim().toUpperCase();
-      const serie = document.getElementById("serieInput").value.trim().toUpperCase();
-      const nextIdInput = document.getElementById("nextIdInput");
-      const currentId = parseInt(nextIdInput.value, 10) || 408;
-
-      if (!facultad) {
-        playTone("error");
-        showToast("Selecciona primero la FACULTAD o DEPENDENCIA.", "error");
-        document.getElementById("facultadSelect").focus();
-        return;
-      }
-      if (!area) {
-        playTone("error");
-        showToast("Selecciona o escribe el ÁREA / LABORATORIO.", "error");
-        document.getElementById("areaSelect").focus();
-        return;
-      }
-      if (!equipo) {
-        playTone("error");
-        showToast("Selecciona el TIPO DE EQUIPO.", "error");
-        return;
-      }
-      if (!codPatrimonial) {
-        playTone("error");
-        showToast("Ingresa el CÓD. PATRIMONIAL o presiona 'Poner S/N'.", "error");
-        document.getElementById("patrimonialInput").focus();
-        return;
-      }
-      if (!marca || !modelo) {
-        playTone("error");
-        showToast("Completa MARCA y MODELO.", "error");
-        return;
-      }
-      if (!serie) {
-        playTone("error");
-        showToast("Ingresa la SERIE o presiona 'Poner S/N'.", "error");
-        document.getElementById("serieInput").focus();
-        return;
-      }
-
-      const newRecord = {
-        ID: currentId,
-        EQUIPO: equipo,
-        COD_PATRIMONIAL: codPatrimonial,
-        MARCA: marca,
-        MODELO: modelo,
-        SERIE: serie,
-        FACULTAD: facultad,
-        AREA: area,
-        SOURCE: "LOCAL_NEW",
-        SYNC_STATUS: scriptUrl ? "UPLOADING" : "PENDING"
-      };
-
-      const saveBtn = document.getElementById("saveRecordBtn");
+    if (duplicateMsg) {
+      dupAlert.textContent = duplicateMsg;
+      dupAlert.style.display = "block";
       saveBtn.disabled = true;
-      saveBtn.innerHTML = '<span>⏳</span> GUARDANDO...';
-
-      // Intentar envío en tiempo real si hay URL de Excel Compartido
-      if (scriptUrl) {
-        const cloudResult = await sendRecordToCloud(newRecord);
-        if (cloudResult === "DUPLICATE_SERVER") {
-          playTone("error");
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = '<span>💾</span> GUARDAR EQUIPO';
-          showToast("🛑 El servidor Excel rechazó el registro porque ya lo subió otro compañero.", "error");
-          syncFromCloud(false);
-          return;
-        } else if (cloudResult === true) {
-          newRecord.SYNC_STATUS = "SYNCED";
-          updateCloudIndicator(true, "Conectado a Excel Compartido");
-        } else {
-          newRecord.SYNC_STATUS = "PENDING";
-          updateCloudIndicator(false, "Modo Local / Cola Offline Activa");
-        }
-      }
-
-      localNewRecords.unshift(newRecord);
-      nextIdInput.value = currentId + 1;
-      localStorage.setItem("unprg_next_id", nextIdInput.value);
-      persistLocalRecords();
-
-      playTone("ok");
-      if (navigator.vibrate) navigator.vibrate(100);
-
-      if (newRecord.SYNC_STATUS === "SYNCED") {
-        showToast(`✅ ID #${currentId} guardado y sincronizado en Excel Compartido.`, "success");
-      } else {
-        showToast(`💾 ID #${currentId} guardado en modo local (Pendiente de subir).`, "warning");
-      }
-
+      beep(220, 300);
+    } else {
+      dupAlert.style.display = "none";
       saveBtn.disabled = false;
-      saveBtn.innerHTML = '<span>💾</span> GUARDAR EQUIPO';
-
-      updateCountersAndBadges();
-      renderTable();
-      clearEquipmentFields(false);
     }
+  }
 
-    function clearEquipmentFields(includeLocation = false) {
-      document.getElementById("serieInput").value = "";
-      document.getElementById("patrimonialInput").value = "";
-      document.getElementById("marcaInput").value = "";
-      document.getElementById("modeloInput").value = "";
-      document.getElementById("equipoInput").value = "";
-      document.getElementById("modelSuggestions").innerHTML = "";
-      renderEquipoButtons();
+  // 6. ESCÁNER DE CÓDIGOS DE BARRAS OPTIMIZADO PARA CODE 128 / CODE 39
+  async function startScanner(target) {
+    currentScanTarget = target;
+    document.getElementById("scanner-label").textContent =
+      target === "patrimonial"
+        ? "🏷️ Escaneando CÓD. PATRIMONIAL (Code 128/39)"
+        : "📊 Escaneando NÚMERO DE SERIE (Fábrica)";
+    document.getElementById("scanner-modal").style.display = "flex";
 
-      document.getElementById("patternFeedback").className = "text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800";
-      document.getElementById("patternFeedback").textContent = "Esperando lectura de serie para autocompletar...";
+    html5QrCode = new Html5Qrcode("reader", {
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.CODE_93,
+        Html5QrcodeSupportedFormats.CODABAR,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ],
+      useBarCodeDetectorIfSupported: true
+    });
 
-      document.getElementById("patrimonialFeedback").className = "text-sm font-bold px-3 py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800";
-      document.getElementById("patrimonialFeedback").textContent = "Formato esperado: 5 dígitos + guion + año (ej. 01862-25).";
-
-      isDuplicateBlocked = false;
-      document.getElementById("duplicateAlertBanner").classList.add("hidden");
-      document.getElementById("saveRecordBtn").disabled = false;
-
-      const lockLocation = document.getElementById("lockLocationToggle").checked;
-      if (includeLocation || !lockLocation) {
-        document.getElementById("facultadSelect").value = "";
-        onFacultadChange();
-        document.getElementById("customAreaInput").value = "";
+    const config = {
+      fps: 15,
+      // Recuadro panorámico horizontal ideal para etiquetas largas con guiones (05112-25)
+      qrbox: (viewfinderWidth, viewfinderHeight) => {
+        return {
+          width: Math.floor(viewfinderWidth * 0.90),
+          height: Math.floor(viewfinderHeight * 0.35)
+        };
+      },
+      videoConstraints: {
+        facingMode: "environment",
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
       }
-    }
+    };
 
-    function persistLocalRecords() {
+    try {
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        config,
+        (decodedText) => {
+          const cleanText = decodedText.trim().toUpperCase();
+          beep(950, 120);
+          if (navigator.vibrate) navigator.vibrate(120);
+
+          if (currentScanTarget === "patrimonial") {
+            document.getElementById("cod-patrimonial").value = cleanText;
+            handleInputValidation();
+          } else {
+            document.getElementById("serie").value = cleanText;
+            onSerieChange();
+          }
+          stopScanner();
+        },
+        () => {}
+      );
+
+      // Activar botón de linterna si el dispositivo lo soporta
+      setTimeout(() => {
+        try {
+          const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
+          if (capabilities.torchFeature().isSupported()) {
+            document.getElementById("btn-torch").style.display = "flex";
+          }
+        } catch (e) {}
+      }, 600);
+    } catch (err) {
+      alert("No se pudo iniciar la cámara. Verifica los permisos o usa el botón 'Leer Etiqueta por Foto (OCR)'.");
+      stopScanner();
+    }
+  }
+
+  async function toggleTorch() {
+    if (!html5QrCode) return;
+    try {
+      torchOn = !torchOn;
+      await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+    } catch (e) {}
+  }
+
+  async function stopScanner() {
+    document.getElementById("scanner-modal").style.display = "none";
+    document.getElementById("btn-torch").style.display = "none";
+    torchOn = false;
+    if (html5QrCode) {
       try {
-        localStorage.setItem("unprg_local_new_records", JSON.stringify(localNewRecords));
-      } catch (e) {
-        console.error("Error guardando registros locales:", e);
-      }
+        await html5QrCode.stop();
+        html5QrCode.clear();
+      } catch (e) {}
+      html5QrCode = null;
     }
+  }
 
-    function updateCountersAndBadges() {
-      const totalUnified = getUnifiedMasterRecords().length;
-      const pendingCount = localNewRecords.filter(r => r.SYNC_STATUS === "PENDING").length;
+  // 7. LECTOR OCR POR FOTO (PARA ETIQUETAS RAYADAS)
+  async function processOcrPhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
 
-      document.getElementById("newCountBadge").textContent = localNewRecords.length;
-      document.getElementById("totalMasterBadge").textContent = totalUnified;
-      document.getElementById("tableCountText").textContent = totalUnified;
+    const ocrAlert = document.getElementById("alert-ocr");
+    ocrAlert.textContent = "⏳ Leyendo texto de la foto... espera un segundo...";
+    ocrAlert.style.display = "block";
 
-      const pendingBadge = document.getElementById("pendingBadge");
-      const uploadBtn = document.getElementById("uploadPendingBtn");
-      document.getElementById("pendingCountText").textContent = pendingCount;
+    try {
+      const result = await Tesseract.recognize(file, "spa+eng");
+      const rawText = result.data.text.toUpperCase();
+      let detectedItems = [];
 
-      if (pendingCount > 0) {
-        pendingBadge.textContent = `${pendingCount} Pendiente(s)`;
-        pendingBadge.classList.remove("hidden");
-        uploadBtn.classList.remove("hidden");
-      } else {
-        pendingBadge.classList.add("hidden");
-        uploadBtn.classList.add("hidden");
-      }
-    }
-
-    // =========================================================================
-    // 12. TABLA MAESTRA Y EXPORTACIÓN EXCEL (TSV / CSV)
-    // =========================================================================
-    function renderTable() {
-      const tbody = document.getElementById("recordsTableBody");
-      const query = document.getElementById("searchInput").value.trim().toUpperCase();
-      const filterMode = document.getElementById("viewFilterSelect").value;
-
-      let dataset = [];
-      if (filterMode === "ONLY_NEW") {
-        dataset = [...localNewRecords];
-      } else if (filterMode === "ONLY_BASE") {
-        dataset = [...BASE_RECORDS_407];
-      } else {
-        // Nuevos primero, luego nube, luego base 407
-        const cloudOnly = cloudRecords.filter(c => !localNewRecords.some(l => l.ID === c.ID && l.SERIE === c.SERIE));
-        dataset = [...localNewRecords, ...cloudOnly, ...BASE_RECORDS_407];
+      // 1. Buscar patrón de Código Patrimonial UNPRG (ej. 05112-25 o 005396-25)
+      const patMatch = rawText.match(/\b\d{4,6}-\d{2}\b/);
+      if (patMatch) {
+        document.getElementById("cod-patrimonial").value = patMatch[0];
+        detectedItems.push(`Patrimonial: ${patMatch[0]}`);
       }
 
-      const filtered = dataset.filter(r => {
-        if (!query) return true;
-        return (
-          String(r.ID).includes(query) ||
-          r.EQUIPO.includes(query) ||
-          r.COD_PATRIMONIAL.includes(query) ||
-          r.MARCA.includes(query) ||
-          r.MODELO.includes(query) ||
-          r.SERIE.includes(query) ||
-          r.FACULTAD.includes(query) ||
-          r.AREA.includes(query)
-        );
-      });
-
-      // Limitar renderizado visual a 150 filas para fluidez en celulares (el buscador busca en las 407+ filas)
-      const visibleRows = filtered.slice(0, 150);
-
-      if (visibleRows.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="9" class="p-8 text-center text-slate-400 font-bold text-base">
-              No se encontraron equipos que coincidan con "${query}".
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = visibleRows.map(r => {
-        let statusBadge = '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-slate-800 text-slate-300">Base 407</span>';
-        if (r.SOURCE === "CLOUD") {
-          statusBadge = '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-sky-950 text-sky-300 border border-sky-700">☁️ Nube</span>';
-        } else if (r.SOURCE === "LOCAL_NEW") {
-          statusBadge = r.SYNC_STATUS === "SYNCED"
-            ? '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-600">✅ Sincronizado</span>'
-            : '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-amber-950 text-amber-300 border border-amber-500">⏳ Pendiente</span>';
+      // 2. Detectar tipo de equipo en texto impreso de etiqueta UNPRG
+      const keywords = [
+        { word: "UPS", eq: "UPS" },
+        { word: "ACUMULADOR", eq: "UPS" },
+        { word: "MONITOR", eq: "PANTALLA" },
+        { word: "PANTALLA", eq: "PANTALLA" },
+        { word: "CPU", eq: "CPU" },
+        { word: "PROCESADOR", eq: "CPU" },
+        { word: "IMPRESORA", eq: "IMPRESORA" },
+        { word: "PROYECTOR", eq: "PROYECTOR" },
+        { word: "LAPTOP", eq: "LAPTOP" },
+        { word: "PORTATIL", eq: "LAPTOP" },
+        { word: "TECLADO", eq: "TECLADO" }
+      ];
+      for (const k of keywords) {
+        if (rawText.includes(k.word)) {
+          selectEquipo(k.eq);
+          detectedItems.push(`Equipo: ${k.eq}`);
+          break;
         }
-
-        return `
-          <tr class="hover:bg-slate-800/70 transition">
-            <td class="p-3 font-black text-amber-400">${r.ID}</td>
-            <td class="p-3 whitespace-nowrap">${statusBadge}</td>
-            <td class="p-3 font-bold text-white">${r.EQUIPO}</td>
-            <td class="p-3 font-mono font-bold text-emerald-400">${r.COD_PATRIMONIAL}</td>
-            <td class="p-3 font-bold text-slate-200">${r.MARCA}</td>
-            <td class="p-3 font-bold text-slate-200">${r.MODELO}</td>
-            <td class="p-3 font-mono text-amber-200">${r.SERIE}</td>
-            <td class="p-3 font-bold text-sky-300">${r.FACULTAD}</td>
-            <td class="p-3 text-slate-300">${r.AREA}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function getRecordsForExport() {
-      // Exporta los nuevos registros ordenados por ID (o todos si no hay nuevos)
-      const source = localNewRecords.length > 0 ? localNewRecords : BASE_RECORDS_407;
-      return [...source].sort((a, b) => a.ID - b.ID);
-    }
-
-    function copyToClipboardTSV() {
-      const ordered = getRecordsForExport();
-      const headers = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA"];
-      const lines = [headers.join("\t")];
-
-      ordered.forEach(r => {
-        lines.push([r.ID, r.EQUIPO, r.COD_PATRIMONIAL, r.MARCA, r.MODELO, r.SERIE, r.FACULTAD, r.AREA].join("\t"));
-      });
-
-      const ta = document.createElement("textarea");
-      ta.value = lines.join("\n");
-      document.body.appendChild(ta);
-      ta.select();
-
-      try {
-        document.execCommand("copy");
-        playTone("ok");
-        showToast(`📋 ${ordered.length} fila(s) copiadas. Pégalas directo en Excel (Ctrl+V).`, "success");
-      } catch (e) {
-        showToast("No se pudo copiar. Usa el botón Descargar CSV.", "error");
       }
-      document.body.removeChild(ta);
+
+      // 3. Buscar serie de fábrica si empieza con prefijos conocidos
+      const words = rawText.split(/[\s\n:]+/);
+      for (const w of words) {
+        const cleanW = w.replace(/[^A-Z0-9-]/g, "");
+        if (cleanW.length >= 7 && SERIES_RULES.some(r => cleanW.startsWith(r.prefix))) {
+          document.getElementById("serie").value = cleanW;
+          onSerieChange();
+          detectedItems.push(`Serie: ${cleanW}`);
+          break;
+        }
+      }
+
+      handleInputValidation();
+      beep(880, 150);
+
+      if (detectedItems.length > 0) {
+        ocrAlert.textContent = `✅ Foto leída (${detectedItems.join(" | ")}). Revisa y guarda.`;
+      } else {
+        ocrAlert.textContent = `⚠️ No se halló código claro. Texto leído: "${rawText.slice(0, 60).replace(/\n/g, " ")}..."`;
+      }
+    } catch (err) {
+      ocrAlert.textContent = "❌ Error al procesar la foto. Intenta acercarte más a los números.";
+    }
+    event.target.value = "";
+  }
+
+  // 8. GUARDADO Y SINCRONIZACIÓN CON GOOGLE SHEETS
+  function toggleConfig() {
+    const p = document.getElementById("config-panel");
+    p.style.display = p.style.display === "none" ? "block" : "none";
+  }
+
+  function saveSheetsUrl() {
+    const url = document.getElementById("sheets-url").value.trim();
+    localStorage.setItem("unprg_sheets_url", url);
+    syncFromCloud();
+  }
+
+  async function syncFromCloud() {
+    const url = localStorage.getItem("unprg_sheets_url");
+    if (!url) return;
+    const status = document.getElementById("sync-status");
+    status.textContent = "🔄 Sincronizando con Excel compartido...";
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.status === "ok" && Array.isArray(data.registros)) {
+        cloudRecords = data.registros;
+        status.textContent = `✅ Conectado: ${cloudRecords.length} registros en Excel compartido.`;
+        updateNextId();
+      }
+    } catch (e) {
+      status.textContent = "⚠️ Sin conexión a la nube (trabajando en modo local).";
+    }
+  }
+
+  async function saveRecord() {
+    const record = {
+      id: parseInt(document.getElementById("id-equipo").value, 10) || 408,
+      equipo: document.getElementById("equipo").value.trim().toUpperCase(),
+      codPatrimonial: document.getElementById("cod-patrimonial").value.trim().toUpperCase() || "S/N",
+      marca: document.getElementById("marca").value.trim().toUpperCase(),
+      modelo: document.getElementById("modelo").value.trim().toUpperCase(),
+      serie: document.getElementById("serie").value.trim().toUpperCase() || "S/N",
+      facultad: document.getElementById("facultad").value.trim().toUpperCase(),
+      area: document.getElementById("area").value.trim().toUpperCase()
+    };
+
+    if (!record.equipo || !record.area) {
+      alert("Por favor completa al menos el EQUIPO y el ÁREA.");
+      return;
     }
 
-    function exportToCSV() {
-      const ordered = getRecordsForExport();
-      const headers = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA"];
-      const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    sessionRecords.unshift(record);
+    localStorage.setItem("unprg_session_records", JSON.stringify(sessionRecords));
+    renderRecentTable();
 
-      const rows = [headers.join(";")];
-      ordered.forEach(r => {
-        rows.push([
-          esc(r.ID), esc(r.EQUIPO), esc(r.COD_PATRIMONIAL), esc(r.MARCA),
-          esc(r.MODELO), esc(r.SERIE), esc(r.FACULTAD), esc(r.AREA)
-        ].join(";"));
-      });
-
-      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Inventario_TI_UNPRG_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      playTone("ok");
-      showToast(`📥 CSV descargado (${ordered.length} registros).`, "success");
+    const url = localStorage.getItem("unprg_sheets_url");
+    if (url) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          body: JSON.stringify(record)
+        });
+        const resp = await res.json();
+        if (resp.result === "duplicate") {
+          alert(`⚠️ El Excel compartido rechazó el registro porque ya existe ese ${resp.field}.`);
+        } else {
+          document.getElementById("sync-status").textContent = `✅ Guardado en Excel compartido (ID ${record.id})`;
+        }
+      } catch (e) {
+        offlineQueue.push(record);
+        localStorage.setItem("unprg_offline_queue", JSON.stringify(offlineQueue));
+        updateOfflineBadge();
+      }
     }
 
-    window.addEventListener("DOMContentLoaded", initApp);
-  </script>
+    // Limpiar campos del equipo manteniendo ubicación si está fijada
+    document.getElementById("cod-patrimonial").value = "";
+    document.getElementById("serie").value = "";
+    document.getElementById("equipo").value = "";
+    document.getElementById("marca").value = "";
+    document.getElementById("modelo").value = "";
+    document.getElementById("alert-auto").style.display = "none";
+    document.getElementById("alert-ocr").style.display = "none";
+    document.querySelectorAll("#equipo-chips .chip").forEach(c => c.classList.remove("active"));
+
+    if (!document.getElementById("lock-location").checked) {
+      document.getElementById("area").value = "";
+    }
+
+    updateNextId();
+    beep(1100, 100);
+  }
+
+  async function flushOfflineQueue() {
+    const url = localStorage.getItem("unprg_sheets_url");
+    if (!url || offlineQueue.length === 0) return;
+
+    const remaining = [];
+    for (const item of offlineQueue) {
+      try {
+        await fetch(url, { method: "POST", body: JSON.stringify(item) });
+      } catch (e) {
+        remaining.push(item);
+      }
+    }
+    offlineQueue = remaining;
+    localStorage.setItem("unprg_offline_queue", JSON.stringify(offlineQueue));
+    updateOfflineBadge();
+    if (offlineQueue.length === 0) {
+      document.getElementById("sync-status").textContent = "✅ Todos los pendientes se subieron al Excel.";
+    }
+  }
+
+  function updateOfflineBadge() {
+    const btn = document.getElementById("btn-retry-offline");
+    document.getElementById("offline-count").textContent = offlineQueue.length;
+    btn.style.display = offlineQueue.length > 0 ? "flex" : "none";
+  }
+
+  function updateNextId() {
+    let maxId = 407;
+    sessionRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
+    cloudRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
+    document.getElementById("id-equipo").value = maxId + 1;
+    document.getElementById("total-badge").textContent = `${maxId} reg.`;
+  }
+
+  function renderRecentTable() {
+    const tbody = document.getElementById("recent-tbody");
+    document.getElementById("session-count").textContent = sessionRecords.length;
+    tbody.innerHTML = sessionRecords.slice(0, 15).map(r => `
+      <tr>
+        <td><b>${r.id}</b></td>
+        <td>${r.equipo}</td>
+        <td>${r.codPatrimonial}</td>
+        <td>${r.serie}</td>
+        <td>${r.area}</td>
+      </tr>
+    `).join("");
+  }
+
+  function exportCSV() {
+    if (sessionRecords.length === 0) {
+      alert("Aún no has guardado registros nuevos en esta sesión.");
+      return;
+    }
+    const headers = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA"];
+    const rows = sessionRecords.map(r => [
+      r.id, r.equipo, r.codPatrimonial, r.marca, r.modelo, r.serie, r.facultad, r.area
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+
+    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `inventario_unprg_nuevos_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  function beep(freq = 800, duration = 120) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close(); }, duration);
+    } catch (e) {}
+  }
+</script>
 </body>
 </html>
