@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventario Patrimonial TI - UNPRG</title>
-  <!-- Motor Multi-Formato (QR + Code128 + Code39 + EAN) -->
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-  <!-- Motor OCR Inteligente para etiquetas difíciles/volteadas -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
@@ -76,19 +74,32 @@
     .btn-red { background: var(--red); }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; width: auto; background: #334155; }
 
-    /* MODAL CÁMARA EN VIVO */
+    /* MODAL CÁMARA EN VIVO CON LINTERNA */
     #camera-modal {
       display: none; position: fixed; inset: 0; background: #000;
       z-index: 9999; flex-direction: column; justify-content: space-between; padding: 14px;
     }
-    .cam-top { text-align: center; color: #38bdf8; font-weight: 800; font-size: 1rem; }
+    .cam-top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      max-width: 540px; width: 100%; margin: 0 auto; gap: 8px;
+    }
+    .cam-title { color: #38bdf8; font-weight: 800; font-size: 0.95rem; }
+    .btn-torch {
+      background: #334155; color: #f8fafc; border: 2px solid #64748b;
+      padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 0.85rem;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-torch.on {
+      background: #facc15; color: #0f172a; border-color: #fef08a;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.7);
+    }
     .video-wrap {
       position: relative; width: 100%; max-width: 540px; margin: 0 auto;
       border: 2px solid #38bdf8; border-radius: 14px; overflow: hidden; background: #111;
     }
-    video { width: 100%; display: block; max-height: 62vh; object-fit: cover; }
+    video { width: 100%; display: block; max-height: 60vh; object-fit: cover; }
     .scan-guide {
-      position: absolute; top: 50%; left: 5%; right: 5%; height: 34%;
+      position: absolute; top: 50%; left: 5%; right: 5%; height: 36%;
       transform: translateY(-50%); border: 3px solid #10b981;
       border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45);
       pointer-events: none;
@@ -102,7 +113,7 @@
       max-width: 540px; width: 100%; margin: 0 auto;
     }
 
-    /* ALERTAS */
+    /* ALERTAS Y CHIPS DE APOYO */
     .alert {
       padding: 11px; border-radius: 9px; font-weight: 700; font-size: 0.9rem;
       margin-bottom: 10px; display: none;
@@ -111,12 +122,13 @@
     .alert-ok { background: rgba(5, 150, 105, 0.25); border: 1.5px solid #10b981; color: #a7f3d0; }
     .alert-info { background: rgba(124, 58, 237, 0.25); border: 1.5px solid #a78bfa; color: #ede9fe; }
 
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .chip {
       background: #334155; color: #f8fafc; border: 1px solid #475569;
-      padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
     }
     .chip.active { background: var(--blue); border-color: #60a5fa; }
+    .chip-sub { background: #1e293b; border-color: #38bdf8; color: #bae6fd; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 7px 5px; text-align: left; }
     th { color: #38bdf8; }
@@ -135,7 +147,6 @@
     <span class="badge" id="badge-total">407 reg.</span>
   </header>
 
-  <!-- COLA OFFLINE SI NO HAY SEÑAL -->
   <button type="button" id="btn-offline" class="btn btn-amber" style="display:none; margin-bottom:12px;" onclick="flushOffline()">
     ⏳ Subir Pendientes sin Señal (<span id="offline-num">0</span>)
   </button>
@@ -176,11 +187,10 @@
       <button type="button" class="btn btn-cyan" onclick="openCamera('patrimonial', 'qr')">
         📱 QR Pat.
       </button>
-      <button type="button" class="btn btn-purple" onclick="triggerPhotoOCR('patrimonial')">
+      <button type="button" class="btn btn-purple" onclick="openCamera('patrimonial', 'photo')">
         📸 Foto Pat.
       </button>
     </div>
-    <input type="file" id="file-patrimonial" accept="image/*" capture="environment" style="display:none;" onchange="processPhotoOCR(event, 'patrimonial')" />
   </div>
 
   <!-- 3. BLOQUE NÚMERO DE SERIE + AUTOCOMPLETADO -->
@@ -189,7 +199,7 @@
       <span>🔍 3. Número de Serie (Fábrica)</span>
       <span style="font-size:0.75rem; color:#10b981;">Autocompleta Marca/Modelo</span>
     </div>
-    <input type="text" id="serie" placeholder="Ej. 4CE526D247, V9-0DW2MK, X6QL036562" oninput="onSerieInput()" />
+    <input type="text" id="serie" placeholder="Escanea o escribe la serie" oninput="onSerieInput()" />
     <div class="grid-3">
       <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">
         📊 Barras Serie
@@ -197,21 +207,22 @@
       <button type="button" class="btn btn-cyan" onclick="openCamera('serie', 'qr')">
         📱 QR Serie
       </button>
-      <button type="button" class="btn btn-purple" onclick="triggerPhotoOCR('serie')">
+      <button type="button" class="btn btn-purple" onclick="openCamera('serie', 'photo')">
         📸 Foto Serie
       </button>
     </div>
-    <input type="file" id="file-serie" accept="image/*" capture="environment" style="display:none;" onchange="processPhotoOCR(event, 'serie')" />
   </div>
 
-  <!-- ALERTAS DE VALIDACIÓN / AUTOCOMPLETADO / OCR -->
+  <!-- ALERTAS -->
   <div id="alert-dup" class="alert alert-err"></div>
   <div id="alert-auto" class="alert alert-ok"></div>
   <div id="alert-ocr" class="alert alert-info"></div>
 
-  <!-- 4. DATOS DEL EQUIPO (AUTOCOMPLETADOS O SELECCIÓN RÁPIDA) -->
+  <!-- 4. DATOS DEL EQUIPO CON BOTONES DE APOYO EDITABLES -->
   <div class="card">
-    <div class="block-header"><span>💻 4. Datos del Equipo</span></div>
+    <div class="block-header"><span>💻 4. Datos del Equipo (Editable)</span></div>
+    
+    <label>TIPO DE EQUIPO (Toque rápido o escriba):</label>
     <div class="chips" id="equipo-chips">
       <span class="chip" onclick="setEquipo('CPU')">CPU</span>
       <span class="chip" onclick="setEquipo('PANTALLA')">PANTALLA</span>
@@ -222,19 +233,25 @@
       <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
       <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
     </div>
-    <input type="text" id="equipo" placeholder="EQUIPO" />
-    <div id="variants-box" class="chips" style="display:none;"></div>
+    <input type="text" id="equipo" placeholder="EQUIPO" oninput="updateHelperChips()" />
 
-    <div class="grid-2">
-      <div>
-        <label>MARCA</label>
-        <input type="text" id="marca" placeholder="MARCA" />
-      </div>
-      <div>
-        <label>MODELO</label>
-        <input type="text" id="modelo" placeholder="MODELO" />
-      </div>
+    <!-- APOYO RÁPIDO DE MARCA -->
+    <label>MARCA (Toque rápido o edite):</label>
+    <div class="chips" id="marca-chips">
+      <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
+      <span class="chip chip-sub" onclick="setMarca('SAMSUNG')">SAMSUNG</span>
+      <span class="chip chip-sub" onclick="setMarca('LENOVO')">LENOVO</span>
+      <span class="chip chip-sub" onclick="setMarca('EPSON')">EPSON</span>
+      <span class="chip chip-sub" onclick="setMarca('@FASE')">@FASE</span>
+      <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
+      <span class="chip chip-sub" onclick="setMarca('RICOH')">RICOH</span>
     </div>
+    <input type="text" id="marca" placeholder="MARCA" oninput="updateHelperChips()" />
+
+    <!-- APOYO RÁPIDO DE MODELO -->
+    <label>MODELO (Sugerencias según equipo/marca, editable):</label>
+    <div class="chips" id="modelo-chips"></div>
+    <input type="text" id="modelo" placeholder="MODELO" />
 
     <button type="button" id="btn-save" class="btn btn-green" onclick="saveEquipment()">
       💾 GUARDAR EN EXCEL COMPARTIDO
@@ -258,18 +275,26 @@
   </div>
 </div>
 
-<!-- MODAL DE CÁMARA EN VIVO MULTI-MOTOR -->
+<!-- MODAL DE CÁMARA EN VIVO CON LINTERNA INTEGRADA -->
 <div id="camera-modal">
-  <div class="cam-top" id="cam-title">Escaneando...</div>
+  <div class="cam-top-bar">
+    <div class="cam-title" id="cam-title">Cámara Activa</div>
+    <button type="button" id="btn-torch" class="btn-torch" onclick="toggleTorch()">🔦 Linterna OFF</button>
+  </div>
+  
   <div class="video-wrap">
     <video id="cam-video" playsinline autoplay muted></video>
     <div class="scan-guide"><div class="scan-line"></div></div>
   </div>
-  <div style="text-align:center; color:#cbd5e1; font-size:0.85rem; margin:6px 0;">
-    Centra el código dentro del recuadro verde (15-20 cm)
+  
+  <div style="text-align:center; color:#cbd5e1; font-size:0.85rem; margin:6px 0;" id="cam-hint">
+    Enciende la 🔦 Linterna si está oscuro. Centra la etiqueta en el cuadro verde.
   </div>
+  
   <div class="cam-actions">
-    <button type="button" class="btn btn-purple" onclick="captureFrameFromLiveCamera()">📸 Capturar Foto Aquí</button>
+    <button type="button" class="btn btn-purple" id="btn-snap-ocr" onclick="captureFrameForOCR()">
+      📸 Tomar Foto y Leer Texto
+    </button>
     <button type="button" class="btn btn-red" onclick="closeCamera()">✖ Cerrar</button>
   </div>
 </div>
@@ -277,10 +302,8 @@
 <canvas id="ocr-canvas" style="display:none;"></canvas>
 
 <script>
-  // ENLACE PERMANENTE DE GOOGLE APPS SCRIPT
   const PERMANENT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbz1xYqVB_M7kufxGUmafP2xLyrpOvoa6U1Gc9wDH0S2oVmZQhOyzyOCD71oQNLmRb6t/exec";
 
-  // DEPENDENCIAS Y ÁREAS UNPRG
   const UNPRG_AREAS = {
     "FIZ": ["SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL", "GESTIÓN ACADEMICA", "ADMINISTRACION Y CONTABILIDAD", "DECANATO", "SECRETARIA DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACIÓN", "UNIDAD DE POSTGRADO", "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL", "SALA DE SUSTENTACION", "SALA DE SESIONES", "LAB DE PRODUCTOS CARNICOS", "LAB DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL", "LABORATORIO DE NUTRICION", "LABORATORIO DE LECHERIA Y PRODUCTOS LACTEOS", "AULA 04", "AULA 05"],
     "FCCBB": ["LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LAB DE MICROBIOLOGIA A", "LAB DE MICROBIOLOGIA B", "LAB DE MICROBIOLOGIA C", "LAB DE MICROBIOLOGIA D", "LAB DE MICROBIOLOGIA E", "LABORATORIO ECOLOGIA", "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS", "LABORATORIO DE PARASITOLOGIA", "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO", "SALA COMPUTO", "SOPORTE TECNICO", "MUSEO", "OFICINA ADMINISTRATIVA", "AMBIENTE DOCENTE 08", "AMBIENTE DOCENTE 09", "AMBIENTE DOCENTE 10", "AMBIENTE DOCENTE 11", "AMBIENTE DOCENTE 12", "AMBIENTE DOCENTE 14", "AMBIENTE DOCENTE 15", "OFICINA DOCENTE 16"],
@@ -304,7 +327,18 @@
     "DIRECCION GENERAL DE ADMINISTRACION (DGA)": ["CONTABILIDAD", "TESORERIA", "ABASTECIMIENTO", "SERVICIOS GENERALES", "RECURSOS HUMANOS", "INVERSIONES"]
   };
 
-  // BASE INICIAL ANTIDUPLICADOS (407 REGISTROS)
+  // CATÁLOGO DE MODELOS FRECUENTES POR EQUIPO (BOTONES DE APOYO EDITABLES)
+  const COMMON_MODELS = {
+    "PANTALLA": ["S24D400GAL", "C24-40", "D22238FD0", "HSD-0131-K", "HP P22H G4", "HP P24 G5", "V214A", "E233"],
+    "CPU": ["HP PRO SFF 400 G9", "HP ELITE SFF 800 G9", "HP PRODESK 600 G4 SFF", "HP PRODESK 400 G7", "THINKCENTRE M73"],
+    "UPS": ["AUR-650-LCD-USB", "AUR-1000-LCD-USB", "NT-1012U"],
+    "IMPRESORA": ["WF-C5891", "WF-5891", "WF-5890", "L14150", "WORKFORCE PRO EM-C8100", "IMC2010", "IMC200"],
+    "PROYECTOR": ["BL 695WI+", "BRIGHTLINK 485WI+", "BL 475 WI+", "VPL-EX276"],
+    "TECLADO": ["TPA-L001K", "TPA-P001K", "TPA-D005K", "KU-1469", "HSA-C001K"],
+    "LAPTOP": ["THINKPAD L14 GEN1", "LATITUDE 3510", "PROBOOK 650 G3"],
+    "PANTALLA INTERACTIVA": ["SMART BOARD", "SAMSUNG FLIP", "VIEWSONIC VIEWBOARD"]
+  };
+
   const INITIAL_PATRIMONIALS = new Set([
     "01862-25","07649-25","02450-25","01688-25","07546-25","02095-25","05903-25","01161-24","01601-24","00155-25","07593-25",
     "05928-25","01214-24","01544-24","07585-25","05858-25","00538-25","78095-18","78661-18","07580-25","78662-18","63246-12",
@@ -340,37 +374,37 @@
     "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
   ]);
 
-  // REGLAS DE AUTOCOMPLETADO POR PATRÓN DE SERIE (INCLUYE TUS EQUIPOS DE LAS FOTOS)
+  // REGLAS DE AUTOCOMPLETADO CON TOLERANCIA A LECTURAS OCR (EJ: V9- O Y9-)
   const SERIES_PATTERNS = [
-    { prefix: "0WUX", equipo: "PANTALLA", marca: "SAMSUNG", models: ["S24D400GAL"] },
-    { prefix: "3CM", equipo: "PANTALLA", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
-    { prefix: "CNC", equipo: "PANTALLA", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
-    { prefix: "63DCKAR", equipo: "PANTALLA", marca: "LENOVO", models: ["C24-40", "D22238FD0"] },
-    { prefix: "V9-", equipo: "PANTALLA", marca: "LENOVO", models: ["C24-40"] },
-    { prefix: "V528", equipo: "PANTALLA", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
-    { prefix: "4CE", equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
-    { prefix: "MXL4", equipo: "CPU", marca: "HP", models: ["HP ELITE SFF 800 G9"] },
-    { prefix: "MXL83", equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF"] },
-    { prefix: "MXL9", equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF"] },
-    { prefix: "1CZ", equipo: "CPU", marca: "HP", models: ["HP PRODESK 400 G7"] },
-    { prefix: "MJ01", equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73", "A12A00"] },
-    { prefix: "EL43", equipo: "UPS", marca: "@FASE", models: ["AUR-650-LCD-USB"] },
-    { prefix: "EL63", equipo: "UPS", marca: "@FASE", models: ["AUR-1000-LCD-USB"] },
-    { prefix: "BKTAR", equipo: "TECLADO", marca: "HP", models: ["TPA-L001K", "TPA-P001K", "TPA-D005K"] },
-    { prefix: "BEXJ", equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
-    { prefix: "7CL", equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
-    { prefix: "X6QL", equipo: "IMPRESORA", marca: "EPSON", models: ["L14150"] },
-    { prefix: "XCRC", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
-    { prefix: "XBJZ", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
-    { prefix: "XCVD", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
-    { prefix: "X28E", equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+", "BL 595 WI+"] },
-    { prefix: "QTUF", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
+    { prefixes: ["0WUX", "OWUX"], equipo: "PANTALLA", marca: "SAMSUNG", models: ["S24D400GAL"] },
+    { prefixes: ["3CM"], equipo: "PANTALLA", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
+    { prefixes: ["CNC"], equipo: "PANTALLA", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
+    { prefixes: ["63DCKAR", "V9-", "Y9-", "V90", "Y90"], equipo: "PANTALLA", marca: "LENOVO", models: ["C24-40", "D22238FD0"] },
+    { prefixes: ["V528"], equipo: "PANTALLA", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
+    { prefixes: ["4CE"], equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
+    { prefixes: ["MXL4"], equipo: "CPU", marca: "HP", models: ["HP ELITE SFF 800 G9"] },
+    { prefixes: ["MXL83", "MXL9"], equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF"] },
+    { prefixes: ["1CZ"], equipo: "CPU", marca: "HP", models: ["HP PRODESK 400 G7"] },
+    { prefixes: ["MJ01", "WJ01"], equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73", "A12A00"] },
+    { prefixes: ["EL43"], equipo: "UPS", marca: "@FASE", models: ["AUR-650-LCD-USB"] },
+    { prefixes: ["EL63"], equipo: "UPS", marca: "@FASE", models: ["AUR-1000-LCD-USB"] },
+    { prefixes: ["BKTAR"], equipo: "TECLADO", marca: "HP", models: ["TPA-L001K", "TPA-P001K", "TPA-D005K"] },
+    { prefixes: ["BEXJ", "BECJ"], equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
+    { prefixes: ["7CL"], equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
+    { prefixes: ["X6QL"], equipo: "IMPRESORA", marca: "EPSON", models: ["L14150"] },
+    { prefixes: ["XCRC"], equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
+    { prefixes: ["XBJZ"], equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
+    { prefixes: ["XCVD"], equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
+    { prefixes: ["X28E"], equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+", "BL 595 WI+"] },
+    { prefixes: ["QTUF"], equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
   ];
 
-  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v3") || "[]");
-  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v3") || "[]");
+  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v4") || "[]");
+  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v4") || "[]");
   let cloudRecords = [];
   let mediaStream = null;
+  let videoTrack = null;
+  let torchEnabled = false;
   let scanLoopActive = false;
   let activeField = "serie";
   let activeMode = "barcode";
@@ -384,6 +418,7 @@
       facSel.appendChild(o);
     });
     updateAreas();
+    updateHelperChips();
     renderRecent();
     updateOfflineUI();
     syncCloud();
@@ -400,43 +435,27 @@
     });
   }
 
-  // LIMPIEZA INTELIGENTE DEL CÓDIGO ESCANEADO (quita asteriscos *X6QL...* o prefijos S/N:)
   function sanitizeCode(raw) {
     return String(raw || "")
       .trim()
       .toUpperCase()
-      .replace(/^\*+|\*+$/g, "") // Quita asteriscos típicos de Code 39 en Epson
+      .replace(/^\*+|\*+$/g, "")
       .replace(/^(S\/N|SN|SERIAL|NO\.?)[:\s-]*/i, "")
       .trim();
   }
 
-  // AUTOCOMPLETADO AL DETECTAR SERIE
   function onSerieInput() {
     const clean = sanitizeCode(document.getElementById("serie").value);
     const autoBox = document.getElementById("alert-auto");
-    const varBox = document.getElementById("variants-box");
     autoBox.style.display = "none";
-    varBox.style.display = "none";
-    varBox.innerHTML = "";
 
     for (const rule of SERIES_PATTERNS) {
-      if (clean.startsWith(rule.prefix)) {
+      if (rule.prefixes.some(pref => clean.startsWith(pref))) {
         setEquipo(rule.equipo);
-        document.getElementById("marca").value = rule.marca;
+        setMarca(rule.marca);
         document.getElementById("modelo").value = rule.models[0];
-        autoBox.textContent = `✨ Patrón "${rule.prefix}..." reconocido → ${rule.equipo} ${rule.marca} (${rule.models[0]})`;
+        autoBox.textContent = `✨ Autocompletado: ${rule.equipo} ${rule.marca} → ${rule.models[0]} (puedes editarlo abajo)`;
         autoBox.style.display = "block";
-
-        if (rule.models.length > 1) {
-          varBox.style.display = "flex";
-          rule.models.forEach(m => {
-            const c = document.createElement("span");
-            c.className = "chip";
-            c.textContent = m;
-            c.onclick = () => { document.getElementById("modelo").value = m; };
-            varBox.appendChild(c);
-          });
-        }
         break;
       }
     }
@@ -448,9 +467,32 @@
     document.querySelectorAll("#equipo-chips .chip").forEach(c => {
       c.classList.toggle("active", c.textContent === eq);
     });
+    updateHelperChips();
   }
 
-  // ESCUDO ANTIDUPLICADOS
+  function setMarca(m) {
+    document.getElementById("marca").value = m;
+    document.querySelectorAll("#marca-chips .chip").forEach(c => {
+      c.classList.toggle("active", c.textContent === m);
+    });
+    updateHelperChips();
+  }
+
+  // MUESTRA CHIPS DE MODELOS SUGERIDOS SEGÚN EL EQUIPO ELEGIDO (PARA TOCAR Y EDITAR FÁCIL)
+  function updateHelperChips() {
+    const eq = document.getElementById("equipo").value.trim().toUpperCase();
+    const modContainer = document.getElementById("modelo-chips");
+    modContainer.innerHTML = "";
+    const list = COMMON_MODELS[eq] || [];
+    list.forEach(mod => {
+      const span = document.createElement("span");
+      span.className = "chip chip-sub";
+      span.textContent = mod;
+      span.onclick = () => { document.getElementById("modelo").value = mod; };
+      modContainer.appendChild(span);
+    });
+  }
+
   function validateDuplicates() {
     const pat = sanitizeCode(document.getElementById("cod-patrimonial").value);
     const ser = sanitizeCode(document.getElementById("serie").value);
@@ -487,75 +529,105 @@
     }
   }
 
-  // MOTOR DE CÁMARA EN VIVO (BARCODE + QR + DETECTOR NATIVO + ZXING)
+  // CÁMARA EN VIVO CON LINTERNA PARA TODOS LOS MODOS (BARRAS, QR Y FOTO OCR)
   async function openCamera(field, mode) {
     activeField = field;
     activeMode = mode;
-    document.getElementById("cam-title").textContent =
-      `${mode === 'qr' ? '📱 Lector QR' : '📊 Lector Barras'} → ${field === 'patrimonial' ? 'CÓD. PATRIMONIAL' : 'NÚMERO DE SERIE'}`;
-    document.getElementById("camera-modal").style.display = "flex";
+    torchEnabled = false;
+    const torchBtn = document.getElementById("btn-torch");
+    torchBtn.textContent = "🔦 Linterna OFF";
+    torchBtn.classList.remove("on");
 
+    const modeLabels = {
+      barcode: "📊 Lector Barras",
+      qr: "📱 Lector QR",
+      photo: "📸 Modo Foto OCR"
+    };
+    document.getElementById("cam-title").textContent =
+      `${modeLabels[mode]} → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE'}`;
+    document.getElementById("cam-hint").textContent =
+      mode === "photo"
+        ? "Enciende la 🔦 Linterna si está oscuro y pulsa '📸 Tomar Foto y Leer Texto'."
+        : "Apunta al código o pulsa '📸 Tomar Foto y Leer Texto' si no enfoca.";
+
+    document.getElementById("camera-modal").style.display = "flex";
     const video = document.getElementById("cam-video");
+
     try {
       mediaStream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: "environment",
           width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          focusMode: "continuous"
+          height: { ideal: 1080 }
         }
       });
       video.srcObject = mediaStream;
+      videoTrack = mediaStream.getVideoTracks()[0];
       await video.play();
-      scanLoopActive = true;
 
-      // Motor 1: API Nativa del navegador (ultra rápida para Code 128, Code 39 y QR)
-      let nativeDetector = null;
-      if ("BarcodeDetector" in window) {
-        try {
-          nativeDetector = new BarcodeDetector({
-            formats: ["code_128", "code_39", "code_93", "codabar", "qr_code", "data_matrix", "ean_13"]
-          });
-        } catch (e) {}
-      }
+      // Si es modo Barras o QR, inicia escaneo automático continuo mientras tienes la cámara abierta
+      if (mode !== "photo") {
+        scanLoopActive = true;
+        let nativeDetector = null;
+        if ("BarcodeDetector" in window) {
+          try {
+            nativeDetector = new BarcodeDetector({
+              formats: ["code_128", "code_39", "code_93", "codabar", "qr_code", "data_matrix", "ean_13"]
+            });
+          } catch (e) {}
+        }
+        if (!zxingReader && window.ZXing) {
+          zxingReader = new ZXing.BrowserMultiFormatReader();
+        }
 
-      // Motor 2: ZXing MultiFormatReader (respaldo universal para iOS/Android)
-      if (!zxingReader && window.ZXing) {
-        zxingReader = new ZXing.BrowserMultiFormatReader();
-      }
-
-      const loop = async () => {
-        if (!scanLoopActive) return;
-        try {
-          if (nativeDetector && video.readyState === video.HAVE_ENOUGH_DATA) {
-            const barcodes = await nativeDetector.detect(video);
-            if (barcodes && barcodes.length > 0) {
-              handleDetectedValue(barcodes[0].rawValue);
-              return;
+        const loop = async () => {
+          if (!scanLoopActive) return;
+          try {
+            if (nativeDetector && video.readyState === video.HAVE_ENOUGH_DATA) {
+              const barcodes = await nativeDetector.detect(video);
+              if (barcodes && barcodes.length > 0) {
+                handleDetectedValue(barcodes[0].rawValue);
+                return;
+              }
             }
-          }
-          if (zxingReader && video.readyState === video.HAVE_ENOUGH_DATA) {
-            const canvas = document.getElementById("ocr-canvas");
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            canvas.getContext("2d").drawImage(video, 0, 0);
-            const luminanceSource = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
-            const binaryBitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminanceSource));
-            const res = zxingReader.decodeBitmap(binaryBitmap);
-            if (res && res.getText()) {
-              handleDetectedValue(res.getText());
-              return;
+            if (zxingReader && video.readyState === video.HAVE_ENOUGH_DATA) {
+              const canvas = document.getElementById("ocr-canvas");
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              canvas.getContext("2d").drawImage(video, 0, 0);
+              const lum = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
+              const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
+              const res = zxingReader.decodeBitmap(bmp);
+              if (res && res.getText()) {
+                handleDetectedValue(res.getText());
+                return;
+              }
             }
-          }
-        } catch (e) {}
-        if (scanLoopActive) requestAnimationFrame(loop);
-      };
-      requestAnimationFrame(loop);
-
+          } catch (e) {}
+          if (scanLoopActive) requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
     } catch (err) {
-      alert("No se pudo abrir la cámara en vivo. Se abrirá el modo Foto directa.");
+      alert("No se pudo acceder a la cámara. Revisa los permisos del navegador.");
       closeCamera();
-      triggerPhotoOCR(field);
+    }
+  }
+
+  // ENCENDER / APAGAR LINTERNA DEL CELULAR EN CUALQUIER MODO
+  async function toggleTorch() {
+    if (!videoTrack) return;
+    const btn = document.getElementById("btn-torch");
+    try {
+      torchEnabled = !torchEnabled;
+      await videoTrack.applyConstraints({
+        advanced: [{ torch: torchEnabled }]
+      });
+      btn.textContent = torchEnabled ? "🔦 Linterna ON" : "🔦 Linterna OFF";
+      btn.classList.toggle("on", torchEnabled);
+    } catch (e) {
+      alert("Tu navegador o cámara no permite activar el flash desde la web.");
+      torchEnabled = false;
     }
   }
 
@@ -577,55 +649,37 @@
 
   function closeCamera() {
     scanLoopActive = false;
+    torchEnabled = false;
     document.getElementById("camera-modal").style.display = "none";
     if (mediaStream) {
       mediaStream.getTracks().forEach(t => t.stop());
       mediaStream = null;
+      videoTrack = null;
     }
   }
 
-  // CAPTURA DE FOTO DIRECTA DESDE EL VISOR EN VIVO PARA PASARLA POR OCR
-  function captureFrameFromLiveCamera() {
+  // CAPTURA FOTO EN ALTA RESOLUCIÓN (CON LINTERNA SI LA ENCENDISTE) Y LEE TEXTO + MARCA + MODELO
+  function captureFrameForOCR() {
     const video = document.getElementById("cam-video");
     const canvas = document.getElementById("ocr-canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
+    playBeep(750, 90);
     closeCamera();
     runIntelligentOCR(canvas, activeField);
   }
 
-  function triggerPhotoOCR(field) {
-    document.getElementById(`file-${field}`).click();
-  }
-
-  function processPhotoOCR(event, field) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.getElementById("ocr-canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      canvas.getContext("2d").drawImage(img, 0, 0);
-      runIntelligentOCR(canvas, field);
-    };
-    img.src = URL.createObjectURL(file);
-    event.target.value = "";
-  }
-
-  // OCR INTELIGENTE QUE BUSCA "SERIAL NUMBER / S/N" O CÓDIGO PATRIMONIAL UNPRG (INCLUSO SI LA ETIQUETA ESTÁ VOLTEADA)
   async function runIntelligentOCR(sourceCanvas, targetField) {
     const ocrBox = document.getElementById("alert-ocr");
-    ocrBox.textContent = "⏳ Analizando foto y buscando texto/serie (puede tardar 2-3 seg)...";
+    ocrBox.textContent = "⏳ Leyendo etiqueta (buscando serie, marca y modelo)...";
     ocrBox.style.display = "block";
 
     try {
-      // Intento 1: orientación normal; si no halla nada útil, prueba rotado 180° (como la etiqueta del UPS)
-      let extracted = await extractFromCanvas(sourceCanvas, targetField);
+      let extracted = await extractFromCanvas(sourceCanvas);
       if (!extracted.found) {
         const rotated = rotateCanvas180(sourceCanvas);
-        const retry = await extractFromCanvas(rotated, targetField);
+        const retry = await extractFromCanvas(rotated);
         if (retry.found) extracted = retry;
       }
 
@@ -637,73 +691,100 @@
       }
       if (extracted.serie) {
         document.getElementById("serie").value = extracted.serie;
-        onSerieInput();
+        onSerieInput(); // Dispara autocompletado por prefijo de serie
       }
+      // Refuerzo directo por palabras clave de marca/modelo leídas en la foto
+      if (extracted.marca && !document.getElementById("marca").value) {
+        setMarca(extracted.marca);
+      }
+      if (extracted.modelo && !document.getElementById("modelo").value) {
+        document.getElementById("modelo").value = extracted.modelo;
+      }
+
       validateDuplicates();
 
       if (extracted.found) {
-        playBeep(920, 150);
-        ocrBox.textContent = `✅ Foto leída con éxito: ${extracted.summary}`;
+        playBeep(950, 140);
+        ocrBox.textContent = `✅ Foto leída: ${extracted.summary}`;
       } else {
-        ocrBox.textContent = `⚠️ No se reconoció un código exacto. Acerca más la cámara al texto y evita reflejos.`;
+        ocrBox.textContent = `⚠️ No se distinguió texto claro. Acerca más la cámara o usa la 🔦 Linterna.`;
       }
     } catch (e) {
-      ocrBox.textContent = "❌ Error al leer la foto. Intenta nuevamente.";
+      ocrBox.textContent = "❌ Error al analizar la imagen.";
     }
   }
 
-  async function extractFromCanvas(canvas, targetField) {
+  async function extractFromCanvas(canvas) {
     const res = await Tesseract.recognize(canvas, "eng+spa");
     const text = res.data.text.toUpperCase();
     let found = false;
     let patrimonial = "";
     let serie = "";
     let equipo = "";
-    let summaryParts = [];
+    let marca = "";
+    let modelo = "";
+    let parts = [];
 
-    // 1. Buscar Código Patrimonial UNPRG (ej: 01307-24, 06914-25, 01692-25)
+    // 1. Código Patrimonial UNPRG (XXXXX-XX)
     const patMatch = text.match(/\b0?\d{4,5}-\d{2}\b/);
     if (patMatch) {
       patrimonial = patMatch[0];
       found = true;
-      summaryParts.push(`Patrimonial: ${patrimonial}`);
+      parts.push(`Patrimonial: ${patrimonial}`);
     }
 
-    // 2. Detectar tipo de equipo impreso en etiqueta UNPRG
+    // 2. Equipo impreso
     if (text.includes("ACUMULADOR") || text.includes("UPS")) equipo = "UPS";
     else if (text.includes("MONITOR") || text.includes("PANTALLA")) equipo = "PANTALLA";
     else if (text.includes("CPU") || text.includes("DESKTOP")) equipo = "CPU";
     else if (text.includes("IMPRESORA")) equipo = "IMPRESORA";
     else if (text.includes("PROYECTOR")) equipo = "PROYECTOR";
-    if (equipo) summaryParts.push(`Equipo: ${equipo}`);
+    if (equipo) { found = true; parts.push(`Equipo: ${equipo}`); }
 
-    // 3. Buscar Número de Serie junto a etiquetas "SERIAL NUMBER", "SERIAL NO", "S/N"
-    const snLabelMatch = text.match(/(?:SERIAL\s*(?:NUMBER|NO\.?)?|S\/N)\s*[:.]?\s*\*?([A-Z0-9-]{6,20})\*?/);
-    if (snLabelMatch && snLabelMatch[1]) {
-      serie = sanitizeCode(snLabelMatch[1]);
+    // 3. Detección directa de Marca/Modelo en la etiqueta
+    if (text.includes("LENOVO")) { marca = "LENOVO"; found = true; }
+    else if (text.includes("SAMSUNG")) { marca = "SAMSUNG"; found = true; }
+    else if (text.includes("EPSON")) { marca = "EPSON"; found = true; }
+    else if (text.includes("FASE")) { marca = "@FASE"; found = true; }
+    else if (text.includes("HP ") || text.includes("PRO SFF")) { marca = "HP"; found = true; }
+
+    if (text.includes("C24-40") || text.includes("C2440")) modelo = "C24-40";
+    else if (text.includes("S24D400")) modelo = "S24D400GAL";
+    else if (text.includes("400 G9")) modelo = "HP PRO SFF 400 G9";
+    else if (text.includes("800 G9")) modelo = "HP ELITE SFF 800 G9";
+    else if (text.includes("AUR-1000")) modelo = "AUR-1000-LCD-USB";
+    else if (text.includes("AUR-650")) modelo = "AUR-650-LCD-USB";
+
+    // 4. Número de Serie junto a SERIAL NUMBER / S/N
+    const snMatch = text.match(/(?:SERIAL\s*(?:NUMBER|NO\.?)?|S\/N)\s*[:.]?\s*\*?([A-Z0-9-]{6,20})\*?/);
+    if (snMatch && snMatch[1]) {
+      serie = sanitizeCode(snMatch[1]);
+      // Corrige confusión común de OCR: Y9-0PW2MK -> V9-0DW2MK si empieza con Y9-
+      if (serie.startsWith("Y9-")) serie = "V9-" + serie.slice(3);
       found = true;
-      summaryParts.push(`Serie: ${serie}`);
+      parts.push(`Serie: ${serie}`);
     } else {
-      // Buscar por prefijos conocidos de tus equipos (4CE..., 0WUX..., V9-..., X6QL..., EL63..., etc.)
       const tokens = text.split(/[\s\n:*]+/);
       for (const tk of tokens) {
         const cleanTk = tk.replace(/[^A-Z0-9-]/g, "");
-        if (cleanTk.length >= 7 && SERIES_PATTERNS.some(p => cleanTk.startsWith(p.prefix))) {
+        if (cleanTk.length >= 7 && SERIES_PATTERNS.some(p => p.prefixes.some(pr => cleanTk.startsWith(pr)))) {
           serie = cleanTk;
           found = true;
-          summaryParts.push(`Serie: ${serie}`);
+          parts.push(`Serie: ${serie}`);
           break;
         }
       }
     }
 
-    return { found, patrimonial, serie, equipo, summary: summaryParts.join(" | ") };
+    if (marca) parts.push(`Marca: ${marca}`);
+    if (modelo) parts.push(`Modelo: ${modelo}`);
+
+    return { found, patrimonial, serie, equipo, marca, modelo, summary: parts.join(" | ") };
   }
 
   function rotateCanvas180(src) {
     const c = document.createElement("canvas");
-    c.width = src.width;
-    c.height = src.height;
+    c.width = src.width; c.height = src.height;
     const ctx = c.getContext("2d");
     ctx.translate(c.width / 2, c.height / 2);
     ctx.rotate(Math.PI);
@@ -711,7 +792,6 @@
     return c;
   }
 
-  // SINCRONIZACIÓN PERMANENTE CON GOOGLE SHEETS
   async function syncCloud() {
     const status = document.getElementById("cloud-status");
     try {
@@ -745,7 +825,7 @@
     }
 
     sessionRecords.unshift(rec);
-    localStorage.setItem("unprg_session_v3", JSON.stringify(sessionRecords));
+    localStorage.setItem("unprg_session_v4", JSON.stringify(sessionRecords));
     renderRecent();
 
     const status = document.getElementById("cloud-status");
@@ -766,12 +846,11 @@
       }
     } catch (e) {
       offlineQueue.push(rec);
-      localStorage.setItem("unprg_offline_v3", JSON.stringify(offlineQueue));
+      localStorage.setItem("unprg_offline_v4", JSON.stringify(offlineQueue));
       updateOfflineUI();
       status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
     }
 
-    // Limpiar para el siguiente equipo
     document.getElementById("cod-patrimonial").value = "";
     document.getElementById("serie").value = "";
     document.getElementById("equipo").value = "";
@@ -779,7 +858,8 @@
     document.getElementById("modelo").value = "";
     document.getElementById("alert-auto").style.display = "none";
     document.getElementById("alert-ocr").style.display = "none";
-    document.querySelectorAll("#equipo-chips .chip").forEach(c => c.classList.remove("active"));
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    updateHelperChips();
 
     if (!document.getElementById("lock-loc").checked) {
       document.getElementById("area").value = "";
@@ -799,7 +879,7 @@
       }
     }
     offlineQueue = pending;
-    localStorage.setItem("unprg_offline_v3", JSON.stringify(offlineQueue));
+    localStorage.setItem("unprg_offline_v4", JSON.stringify(offlineQueue));
     updateOfflineUI();
     if (offlineQueue.length === 0) {
       document.getElementById("cloud-status").textContent = "✅ Todos los pendientes subidos al Excel.";
