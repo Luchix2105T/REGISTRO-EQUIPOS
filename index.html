@@ -81,7 +81,7 @@
     }
     .cam-top-bar {
       display: flex; justify-content: space-between; align-items: center;
-      max-width: 540px; width: 100%; margin: 0 auto; gap: 8px;
+      max-width: 640px; width: 100%; margin: 0 auto; gap: 8px;
     }
     .cam-title { color: #38bdf8; font-weight: 800; font-size: 0.95rem; }
     .btn-torch {
@@ -94,14 +94,17 @@
       box-shadow: 0 0 14px rgba(250, 204, 21, 0.7);
     }
     .video-wrap {
-      position: relative; width: 100%; max-width: 540px; margin: 0 auto;
-      border: 2px solid #38bdf8; border-radius: 14px; overflow: hidden; background: #111;
+      position: relative; width: 100%; max-width: 640px; margin: 0 auto;
+      border-radius: 14px; overflow: hidden; background: #090d16;
     }
-    video { width: 100%; display: block; max-height: 60vh; object-fit: cover; }
+    .video-wrap.scan-border {
+      border: 2px solid #38bdf8;
+    }
+    video { width: 100%; display: block; max-height: 68vh; object-fit: contain; }
     .scan-guide {
       position: absolute; top: 50%; left: 5%; right: 5%; height: 42%;
       transform: translateY(-50%); border: 3px solid #10b981;
-      border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.38);
+      border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.42);
       pointer-events: none;
     }
     .scan-line {
@@ -110,7 +113,7 @@
     }
     .cam-actions {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      max-width: 540px; width: 100%; margin: 0 auto;
+      max-width: 640px; width: 100%; margin: 0 auto;
     }
 
     /* ALERTAS Y CHIPS */
@@ -280,7 +283,7 @@
     <button type="button" id="btn-torch" class="btn-torch" onclick="toggleTorch()">🔦 Linterna OFF</button>
   </div>
   
-  <div class="video-wrap">
+  <div class="video-wrap" id="video-wrap">
     <video id="cam-video" playsinline autoplay muted></video>
     <div class="scan-guide" id="cam-guide"><div class="scan-line" id="cam-line"></div></div>
   </div>
@@ -291,7 +294,7 @@
   
   <div class="cam-actions" id="cam-actions">
     <button type="button" class="btn btn-purple" id="btn-snap-ocr" onclick="captureFrameForOCR()">
-      📸 Tomar Foto y Leer
+      📸 Tomar Foto y Extraer Todo
     </button>
     <button type="button" class="btn btn-red" id="btn-close-cam" onclick="closeCamera()">✖ Cerrar</button>
   </div>
@@ -371,7 +374,6 @@
     "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
   ]);
 
-  // REGLAS DE AUTOCOMPLETADO INTELIGENTE SERIE <-> EQUIPO + MARCA + MODELO
   const SERIES_PATTERNS = [
     { prefixes: ["0WUX", "OWUX"], equipo: "PANTALLA", marca: "SAMSUNG", models: ["S24D400GAL"] },
     { prefixes: ["3CM"], equipo: "PANTALLA", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
@@ -396,7 +398,6 @@
     { prefixes: ["QTUF"], equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
   ];
 
-  // DICCIONARIO DE MODELOS IMPRESOS EN ETIQUETAS -> AUTOCOMPLETA EQUIPO + MARCA + MODELO
   const LABEL_MODEL_RULES = [
     { keywords: ["C24-40", "C2440", "63DC-KAR"], equipo: "PANTALLA", marca: "LENOVO", modelo: "C24-40" },
     { keywords: ["D22238FD0"], equipo: "PANTALLA", marca: "LENOVO", modelo: "D22238FD0" },
@@ -432,8 +433,8 @@
   ]);
   const NON_SERIAL_PREFIXES = ["8Y974", "9E66", "5D11K", "LS24D", "63DC-", "CA03", "RUC", "20300", "210164"];
 
-  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v7") || "[]");
-  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v7") || "[]");
+  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v8") || "[]");
+  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v8") || "[]");
   let cloudRecords = [];
   let mediaStream = null;
   let videoTrack = null;
@@ -569,10 +570,6 @@
     }
   }
 
-  // SEPARACIÓN ESTRICTA DE MODOS:
-  // - 'barcode': SOLO códigos de barras lineales 1D (ignora QR)
-  // - 'qr': SOLO códigos QR / 2D (ignora barras)
-  // - 'photo': SOLO captura fotográfica OCR (NO busca barras ni QR)
   async function openCamera(field, mode) {
     activeField = field;
     activeMode = mode;
@@ -583,37 +580,43 @@
 
     const snapBtn = document.getElementById("btn-snap-ocr");
     const actionsDiv = document.getElementById("cam-actions");
+    const guideDiv = document.getElementById("cam-guide");
     const lineDiv = document.getElementById("cam-line");
+    const videoWrap = document.getElementById("video-wrap");
 
     if (mode === "photo") {
-      // MODO FOTO PURO: Muestra botón de tomar foto y oculta la línea láser de barras
+      // MODO FOTO OCR: SIN NINGÚN RECUADRO NI LÍNEA ENCIMA — VISTA 100% LIBRE Y COMPLETA
+      guideDiv.style.display = "none";
+      lineDiv.style.display = "none";
+      videoWrap.classList.remove("scan-border");
       snapBtn.style.display = "flex";
       actionsDiv.style.gridTemplateColumns = "1fr 1fr";
-      lineDiv.style.display = "none";
       document.getElementById("cam-title").textContent =
-        `📸 FOTO OCR → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE + EQUIPO/MODELO'}`;
-      document.getElementById("cam-hint").innerHTML =
-        field === "serie"
-          ? "Enfoca toda la etiqueta de fábrica (Serie, Marca y Modelo) y pulsa <b>📸 Tomar Foto</b>."
-          : "Enfoca el sticker <b>UNPRG (XXXXX-XX)</b> y pulsa <b>📸 Tomar Foto</b>.";
+        `📸 FOTO COMPLETA → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE + DATOS'}`;
+      document.getElementById("cam-hint").textContent =
+        "Vista completa libre (sin cuadros). Toma la foto para extraer todos los datos.";
     } else if (mode === "barcode") {
-      // MODO BARRAS PURO: Solo escanea código de barras 1D
+      // MODO BARRAS: Muestra recuadro guía y escanea solo códigos de barras 1D
+      guideDiv.style.display = "block";
+      lineDiv.style.display = "block";
+      videoWrap.classList.add("scan-border");
       snapBtn.style.display = "none";
       actionsDiv.style.gridTemplateColumns = "1fr";
-      lineDiv.style.display = "block";
       document.getElementById("cam-title").textContent =
         `📊 SOLO BARRAS → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE'}`;
       document.getElementById("cam-hint").textContent =
-        "Apunta únicamente al CÓDIGO DE BARRAS (ignora QR).";
+        "Apunta únicamente al CÓDIGO DE BARRAS.";
     } else {
-      // MODO QR PURO: Solo escanea QR
+      // MODO QR: Muestra recuadro guía sin línea roja y escanea solo QR
+      guideDiv.style.display = "block";
+      lineDiv.style.display = "none";
+      videoWrap.classList.add("scan-border");
       snapBtn.style.display = "none";
       actionsDiv.style.gridTemplateColumns = "1fr";
-      lineDiv.style.display = "none";
       document.getElementById("cam-title").textContent =
         `📱 SOLO QR → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE'}`;
       document.getElementById("cam-hint").textContent =
-        "Apunta únicamente al CÓDIGO QR (ignora barras).";
+        "Apunta únicamente al CÓDIGO QR.";
     }
 
     document.getElementById("camera-modal").style.display = "flex";
@@ -631,7 +634,6 @@
       videoTrack = mediaStream.getVideoTracks()[0];
       await video.play();
 
-      // Solo activa el bucle automático de escaneo si el modo es 'barcode' o 'qr'
       if (mode === "barcode" || mode === "qr") {
         scanLoopActive = true;
         const allowedFormats = mode === "barcode"
@@ -645,7 +647,6 @@
           } catch (e) {}
         }
 
-        // Configurar ZXing con hints estrictos (solo 1D para barras, solo 2D para QR)
         const hints = new Map();
         if (window.ZXing) {
           const zFormats = mode === "barcode"
@@ -732,7 +733,6 @@
     }
   }
 
-  // FOTO COMPLETA SIN RESTRINGIR A BARRAS: CAPTURA NÚMEROS Y TODOS LOS DATOS POSIBLES DE LA ETIQUETA
   function captureFrameForOCR() {
     const video = document.getElementById("cam-video");
     const canvas = document.getElementById("ocr-canvas");
@@ -749,8 +749,8 @@
   async function runFullOCR(sourceCanvas, targetField) {
     const ocrBox = document.getElementById("alert-ocr");
     ocrBox.textContent = targetField === "serie"
-      ? "⏳ Analizando foto de fábrica (extrayendo Serie, Equipo, Marca y Modelo)..."
-      : "⏳ Leyendo números del sticker patrimonial UNPRG...";
+      ? "⏳ Analizando toda la imagen (extrayendo Serie, Equipo, Marca y Modelo)..."
+      : "⏳ Analizando toda la imagen (extrayendo Código Patrimonial UNPRG)...";
     ocrBox.style.display = "block";
 
     try {
@@ -770,10 +770,9 @@
         }
         validateDuplicates();
       } else if (targetField === "serie") {
-        // Rellena todos los campos detectados y activa su relación con Modelo/Marca/Equipo
         if (result.serie) {
           document.getElementById("serie").value = result.serie;
-          onSerieInput(); // Relación automática por prefijo de serie
+          onSerieInput();
         }
         if (result.equipo) setEquipo(result.equipo);
         if (result.marca) setMarca(result.marca);
@@ -808,9 +807,7 @@
     const rawText = res.data.text.toUpperCase();
     const lines = rawText.split(/\n+/).map(l => l.trim()).filter(Boolean);
 
-    // 1. MODO FOTO PATRIMONIAL: DETECTA EL NÚMERO (XXXXX-XX) Y TIPO DE EQUIPO IMPRESO
     if (targetField === "patrimonial") {
-      // Acepta 01307-24, 1307-24, 06914-25 (incluso si el OCR pone espacio alrededor del guion)
       const patMatch = rawText.match(/\b0?\d{4,5}\s*-\s*\d{2}\b/);
       let equipo = "";
       if (rawText.includes("ACUMULADOR") || rawText.includes("UPS")) equipo = "UPS";
@@ -831,13 +828,11 @@
       return { found: false };
     }
 
-    // 2. MODO FOTO SERIE: EXTRAE SERIE + RELACIONA EQUIPO, MARCA Y MODELO DE TODA LA ETIQUETA
     let serie = "";
     let equipo = "";
     let marca = "";
     let modelo = "";
 
-    // Paso A: Buscar Serie tras "Serial Number / Serial No / S/N"
     for (const line of lines) {
       if (/(?:PRODUCT|MODEL|MTM|FRU|P\/N|VERSION|TYPE|RUC|DATE|FECHA)/i.test(line)) continue;
       const labelMatch = line.match(/(?:SERIAL\s*(?:NUMBER|NUMBRE|NO\.?)?|S\/N|N[°º]\s*SERIE)\s*[:.]?\s*\*?([A-Z0-9-]{6,22})\*?/);
@@ -875,7 +870,6 @@
     if (serie.startsWith("OWUX")) serie = "0WUX" + serie.slice(4);
     if (serie.startsWith("Y9-")) serie = "V9-" + serie.slice(3);
 
-    // Paso B: Relación por prefijo de serie (si se encontró serie)
     if (serie) {
       for (const rule of SERIES_PATTERNS) {
         if (rule.prefixes.some(pref => serie.startsWith(pref))) {
@@ -887,7 +881,6 @@
       }
     }
 
-    // Paso C: Refuerzo leyendo Marca y Modelo exactos impresos en la etiqueta
     if (rawText.includes("LENOVO")) marca = "LENOVO";
     else if (rawText.includes("SAMSUNG")) marca = "SAMSUNG";
     else if (rawText.includes("EPSON")) marca = "EPSON";
@@ -905,7 +898,6 @@
       }
     }
 
-    // Si aún no tiene tipo de equipo pero aparece en texto
     if (!equipo) {
       if (rawText.includes("MONITOR") || rawText.includes("DISPLAY")) equipo = "PANTALLA";
       else if (rawText.includes("DESKTOP") || rawText.includes("COMPUTER")) equipo = "CPU";
@@ -968,7 +960,7 @@
     }
 
     sessionRecords.unshift(rec);
-    localStorage.setItem("unprg_session_v7", JSON.stringify(sessionRecords));
+    localStorage.setItem("unprg_session_v8", JSON.stringify(sessionRecords));
     renderRecent();
 
     const status = document.getElementById("cloud-status");
@@ -989,7 +981,7 @@
       }
     } catch (e) {
       offlineQueue.push(rec);
-      localStorage.setItem("unprg_offline_v7", JSON.stringify(offlineQueue));
+      localStorage.setItem("unprg_offline_v8", JSON.stringify(offlineQueue));
       updateOfflineUI();
       status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
     }
@@ -1022,7 +1014,7 @@
       }
     }
     offlineQueue = pending;
-    localStorage.setItem("unprg_offline_v7", JSON.stringify(offlineQueue));
+    localStorage.setItem("unprg_offline_v8", JSON.stringify(offlineQueue));
     updateOfflineUI();
     if (offlineQueue.length === 0) {
       document.getElementById("cloud-status").textContent = "✅ Todos los pendientes subidos al Excel.";
