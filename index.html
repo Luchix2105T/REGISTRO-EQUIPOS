@@ -4,18 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventario Patrimonial TI - UNPRG</title>
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 
-  <!-- PANTALLA DE INICIO DE SESIÓN (4 REGISTRADORES AUTORIZADOS) -->
+  <!-- PANTALLA DE INICIO DE SESIÓN (SIN PISTAS DE CONTRASEÑA) -->
   <div id="login-screen">
     <div class="login-box">
       <h2>🔐 ACCESO INVENTARIO TI</h2>
       <p class="login-subtitle">
-        Toca tu nombre y escribe tu clave (tu nombre + @)
+        Selecciona tu usuario e ingresa tu contraseña personal autorizada
       </p>
 
       <div class="user-pills">
@@ -25,15 +25,15 @@
         <button type="button" class="user-pill" data-user="FERNANDO" onclick="pickUser('FERNANDO', this)">👤 FERNANDO</button>
       </div>
 
-      <label for="login-user">USUARIO SELECCIONADO</label>
-      <input type="text" id="login-user" placeholder="Toca arriba o escribe tu nombre" autocomplete="username" />
+      <label for="login-user">USUARIO</label>
+      <input type="text" id="login-user" placeholder="Selecciona tu usuario arriba" autocomplete="username" />
 
       <label for="login-pass">CONTRASEÑA</label>
       <div class="pass-wrap">
         <input
           type="password"
           id="login-pass"
-          placeholder="Ej. LUIS@"
+          placeholder="Ingresa tu contraseña"
           autocomplete="current-password"
           onkeydown="if(event.key==='Enter') handleLoginClick()"
         />
@@ -71,33 +71,45 @@
     <!-- 1. UBICACIÓN EN LOTE CON AUTOAPRENDIZAJE -->
     <div class="card">
       <div class="block-header">
-        <span>📍 1. Ubicación (Aprende Nuevas Áreas)</span>
+        <span>📍 1. Ubicación (Obligatorio)</span>
         <label class="checkbox-inline">
           <input type="checkbox" id="lock-loc" checked /> Fijar Ubicación
         </label>
       </div>
       <div class="grid-2">
         <div>
-          <label for="facultad">FACULTAD / OFICINA (Elige o escribe)</label>
+          <label for="facultad">FACULTAD / OFICINA *</label>
           <input type="text" id="facultad" list="facultades-list" placeholder="Ej. FIZ, FCCBB, OTI..." oninput="onFacultadChange()" />
           <datalist id="facultades-list"></datalist>
         </div>
         <div>
-          <label for="area">ÁREA / AMBIENTE (Aprende al guardar)</label>
+          <label for="area">ÁREA / AMBIENTE *</label>
           <input type="text" id="area" list="areas-list" placeholder="Ej. SALA DE LECTURA" />
           <datalist id="areas-list"></datalist>
         </div>
       </div>
     </div>
 
-    <!-- 2. BLOQUE CÓDIGO PATRIMONIAL -->
+    <!-- 2. BLOQUE CÓDIGO PATRIMONIAL (ESTRICTA MÁSCARA 5 DÍGITOS - 2 DÍGITOS O SIN CODIGO) -->
     <div class="field-block">
       <div class="block-header">
-        <span>🏷️ 2. Código Patrimonial UNPRG</span>
+        <span>🏷️ 2. Código Patrimonial (5 dígitos - 2 dígitos) *</span>
         <span class="id-counter">ID #<span id="id-display">408</span></span>
       </div>
       <input type="hidden" id="id-equipo" value="408" />
-      <input type="text" id="cod-patrimonial" placeholder="Ej. 01591-24 o 06914-25" oninput="validateCodes()" />
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input
+          type="text"
+          id="cod-patrimonial"
+          maxlength="10"
+          inputmode="numeric"
+          placeholder="00000-00 (Ej. 77797-18)"
+          oninput="onPatrimonialInput()"
+        />
+        <button type="button" class="btn btn-sm" style="white-space:nowrap; background:#334155; color:#fde047; border:1px solid #facc15; padding:11px 10px;" onclick="setSinCodigoPat()">
+          🚫 SIN CODIGO
+        </button>
+      </div>
       <div class="grid-3">
         <button type="button" class="btn btn-amber" onclick="openCamera('patrimonial', 'barcode')">
           📊 Barras Pat.
@@ -111,13 +123,23 @@
       </div>
     </div>
 
-    <!-- 3. BLOQUE NÚMERO DE SERIE + AUTOCOMPLETADO INTELIGENTE DE PREFIJOS -->
+    <!-- 3. BLOQUE NÚMERO DE SERIE + AUTOCOMPLETADO INTELIGENTE Y LONGITUD ESTIMADA -->
     <div class="field-block">
       <div class="block-header">
-        <span>🔍 3. Número de Serie (Sugiere Prefijos)</span>
-        <span class="auto-tag">Autocompleta Equipo/Modelo</span>
+        <span>🔍 3. Número de Serie *</span>
+        <span class="auto-tag" id="serie-length-hint">Longitud libre según modelo</span>
       </div>
-      <input type="text" id="serie" placeholder="Escribe primeros dígitos (ej. MXL, 9CP, 4CE, 0WUX...)" oninput="onSerieInput()" />
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input
+          type="text"
+          id="serie"
+          placeholder="Ej. MXL8351..., 0WUX..., 4CE526D..."
+          oninput="onSerieInput()"
+        />
+        <button type="button" class="btn btn-sm" style="white-space:nowrap; background:#334155; color:#7dd3fc; border:1px solid #38bdf8; padding:11px 10px;" onclick="setSinSerie()">
+          🚫 SIN SERIE
+        </button>
+      </div>
       <div class="chips" id="serie-prefix-chips"></div>
       <div class="grid-3">
         <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">
@@ -138,16 +160,16 @@
     <div id="alert-auto" class="alert alert-ok"></div>
     <div id="alert-ocr" class="alert alert-info"></div>
 
-    <!-- 4. DATOS DEL EQUIPO + MODO LOTE DE EQUIPOS IGUALES -->
+    <!-- 4. DATOS DEL EQUIPO (TODOS OBLIGATORIOS) -->
     <div class="card">
       <div class="block-header">
-        <span>💻 4. Datos del Equipo</span>
+        <span>💻 4. Datos del Equipo (Todos obligatorios)</span>
         <label class="checkbox-inline checkbox-yellow">
           <input type="checkbox" id="lock-equipment" /> 🔁 Repetir Equipo/Modelo
         </label>
       </div>
       
-      <label for="equipo">TIPO DE EQUIPO (Toque rápido o escriba):</label>
+      <label for="equipo">TIPO DE EQUIPO * (Toque rápido o escriba):</label>
       <div class="chips" id="equipo-chips">
         <span class="chip" onclick="setEquipo('CPU')">CPU</span>
         <span class="chip" onclick="setEquipo('MONITOR')">MONITOR</span>
@@ -158,9 +180,9 @@
         <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
         <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
       </div>
-      <input type="text" id="equipo" placeholder="EQUIPO" oninput="updateHelperChips()" />
+      <input type="text" id="equipo" placeholder="EQUIPO *" oninput="updateHelperChips()" />
 
-      <label for="marca">MARCA (Toque rápido o edite):</label>
+      <label for="marca">MARCA * (Toque rápido o edite):</label>
       <div class="chips" id="marca-chips">
         <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
         <span class="chip chip-sub" onclick="setMarca('SAMSUNG')">SAMSUNG</span>
@@ -170,11 +192,11 @@
         <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
         <span class="chip chip-sub" onclick="setMarca('RICOH')">RICOH</span>
       </div>
-      <input type="text" id="marca" placeholder="MARCA" oninput="updateHelperChips()" />
+      <input type="text" id="marca" placeholder="MARCA *" oninput="updateHelperChips()" />
 
-      <label for="modelo">MODELO (Sugerencias según equipo/marca, editable):</label>
+      <label for="modelo">MODELO * (Sugerencias según equipo/marca, editable):</label>
       <div class="chips" id="modelo-chips"></div>
-      <input type="text" id="modelo" placeholder="MODELO" />
+      <input type="text" id="modelo" placeholder="MODELO *" oninput="updateSerieLengthHint()" />
 
       <button type="button" id="btn-save" class="btn btn-green" onclick="saveEquipment()">
         💾 GUARDAR EN EXCEL COMPARTIDO
@@ -273,7 +295,6 @@
 
   <canvas id="ocr-canvas" style="display:none;"></canvas>
 
-  <!-- Funciones de respaldo inmediato para selección de usuario y ojo de contraseña -->
   <script>
     function pickUser(name, el) {
       document.querySelectorAll(".user-pill").forEach(function(p) { p.classList.remove("selected"); });
@@ -282,7 +303,7 @@
       var pInput = document.getElementById("login-pass");
       if (uInput) uInput.value = name;
       if (pInput) {
-        pInput.placeholder = "Escribe " + name + "@";
+        pInput.placeholder = "Ingresa tu contraseña";
         pInput.focus();
       }
       var err = document.getElementById("login-error");
@@ -307,11 +328,11 @@
         doLogin();
       } else {
         var err = document.getElementById("login-error");
-        err.textContent = "⚠️ ERROR DE CARGA: El archivo app.js no se cargó todavía. Revisa que app.js esté en la raíz de GitHub y recarga con Ctrl + Shift + R.";
+        err.textContent = "⚠️ Error de carga de recursos. Recarga la página.";
         err.style.display = "block";
       }
     }
   </script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
