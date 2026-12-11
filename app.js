@@ -1,6 +1,6 @@
 const PERMANENT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbz1xYqVB_M7kufxGUmafP2xLyrpOvoa6U1Gc9wDH0S2oVmZQhOyzyOCD71oQNLmRb6t/exec";
 
-// USUARIOS AUTORIZADOS (CLAVE: NOMBRE+@)
+// USUARIOS AUTORIZADOS (VALIDACIÓN CONFIDENCIAL SIN REVELAR FORMATO EN PANTALLA)
 const AUTHORIZED_USERS = {
   "LUIS": "LUIS@",
   "DAMIAN": "DAMIAN@",
@@ -8,7 +8,12 @@ const AUTHORIZED_USERS = {
   "FERNANDO": "FERNANDO@"
 };
 
-// DIRECTORIO COMPLETO UNPRG (FACULTADES + OFICINAS DEL PDF + ÁREAS INVENTARIADAS)
+// VALORES QUE SIGNIFICAN "NO TIENE CÓDIGO / NO TIENE SERIE" (NUNCA DISPARAN DUPLICADOS)
+const EMPTY_CODE_TOKENS = new Set([
+  "", "S/N", "SIN SERIE", "SIN CODIGO", "SIN CÓDIGO", "NO SE VISUALIZA", "EN MANTENIMIENTO"
+]);
+
+// DIRECTORIO COMPLETO UNPRG (FACULTADES + OFICINAS + ÁREAS INVENTARIADAS)
 const BASE_UNPRG_DIRECTORY = {
   "FIZ": ["SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL", "GESTION ACADEMICA", "ADMINISTRACION Y CONTABILIDAD", "DECANATO", "SECRETARIA DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACION", "UNIDAD DE POSTGRADO", "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL", "SALA DE SUSTENTACION", "SALA DE SESIONES", "LAB DE PRODUCTOS CARNICOS", "LAB DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL", "LABORATORIO DE NUTRICION", "LABORATORIO DE LECHERIA Y PRODUCTOS LACTEOS", "AULA 04", "AULA 05", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "INVESTIGACION PECUARIA"],
   "FCCBB": ["LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LAB DE MICROBIOLOGIA A", "LAB DE MICROBIOLOGIA B", "LAB DE MICROBIOLOGIA C", "LAB DE MICROBIOLOGIA D", "LAB DE MICROBIOLOGIA E", "LABORATORIO ECOLOGIA", "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS", "LABORATORIO DE PARASITOLOGIA", "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO", "SALA COMPUTO", "SOPORTE TECNICO", "MUSEO", "OFICINA ADMINISTRATIVA", "AMBIENTE DOCENTE 08", "AMBIENTE DOCENTE 09", "AMBIENTE DOCENTE 10", "AMBIENTE DOCENTE 11", "AMBIENTE DOCENTE 12", "AMBIENTE DOCENTE 14", "AMBIENTE DOCENTE 15", "OFICINA DOCENTE 16", "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "DEPARTAMENTOS ACADEMICOS / PROYECCION SOCIAL", "CONTABILIDAD"],
@@ -121,31 +126,59 @@ const INITIAL_PATRIMONIALS = new Set([
   "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
 ]);
 
-// PATRONES DE PREFIJOS REALES PARA AUTOCOMPLETAR LA ESCRITURA DE SERIES
+// PATRONES DE PREFIJOS REALES + LONGITUD ESTIMADA DE SERIE SEGÚN MODELO
 const SERIES_PATTERNS = [
-  { prefixes: ["0WUX", "OWUX"], suggestPrefixes: ["0WUXHNAY601"], equipo: "MONITOR", marca: "SAMSUNG", models: ["S24D400GAL"] },
-  { prefixes: ["3CM"], suggestPrefixes: ["3CM333", "3CM324", "3CM042"], equipo: "MONITOR", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
-  { prefixes: ["CNC"], suggestPrefixes: ["CNC834", "CNC837", "CNC004"], equipo: "MONITOR", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
-  { prefixes: ["63DCKAR", "V9-", "Y9-", "V90", "Y90"], suggestPrefixes: ["V9-0DW", "63DCKAR6WW"], equipo: "MONITOR", marca: "LENOVO", models: ["C24-40", "D22238FD0"] },
-  { prefixes: ["V528"], suggestPrefixes: ["V5280"], equipo: "MONITOR", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
-  { prefixes: ["4CE"], suggestPrefixes: ["4CE526D", "4CE526C"], equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
-  { prefixes: ["MXL4"], suggestPrefixes: ["MXL413", "MXL414"], equipo: "CPU", marca: "HP", models: ["HP ELITE SFF 800 G9"] },
-  { prefixes: ["MXL83", "MXL9", "MXL"], suggestPrefixes: ["MXL835", "MXL836", "MXL910", "MXL413"], equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF", "HP ELITE SFF 800 G9"] },
-  { prefixes: ["1CZ"], suggestPrefixes: ["1CZ111", "1CZ112"], equipo: "CPU", marca: "HP", models: ["HP PRODESK 400 G7"] },
-  { prefixes: ["MJ01", "WJ01"], suggestPrefixes: ["MJ01A", "WJ01A"], equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73", "A12A00"] },
-  { prefixes: ["EL43"], suggestPrefixes: ["EL432"], equipo: "UPS", marca: "@FASE", models: ["AUR-650-LCD-USB"] },
-  { prefixes: ["EL63"], suggestPrefixes: ["EL634", "EL635"], equipo: "UPS", marca: "@FASE", models: ["AUR-1000-LCD-USB"] },
-  { prefixes: ["9CP"], suggestPrefixes: ["9CP410"], equipo: "TECLADO", marca: "HP", models: ["TPA-P001K"] },
-  { prefixes: ["BKTAR"], suggestPrefixes: ["BKTAR0"], equipo: "TECLADO", marca: "HP", models: ["TPA-P001K", "TPA-L001K", "TPA-D005K"] },
-  { prefixes: ["BEXJ", "BECJ"], suggestPrefixes: ["BEXJ40"], equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
-  { prefixes: ["7CL"], suggestPrefixes: ["7CL521", "7CL522"], equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
-  { prefixes: ["X6QL"], suggestPrefixes: ["X6QL036"], equipo: "IMPRESORA", marca: "EPSON", models: ["L14150"] },
-  { prefixes: ["XCRC"], suggestPrefixes: ["XCRC01"], equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
-  { prefixes: ["XBJZ"], suggestPrefixes: ["XBJZ01"], equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
-  { prefixes: ["XCVD"], suggestPrefixes: ["XCVD00"], equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
-  { prefixes: ["X28E"], suggestPrefixes: ["X28E00"], equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+", "BL 595 WI+"] },
-  { prefixes: ["QTUF"], suggestPrefixes: ["QTUF45"], equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
+  { prefixes: ["0WUX", "OWUX"], suggestPrefixes: ["0WUXHNAY601"], expectedLen: "14-15 caracteres", equipo: "MONITOR", marca: "SAMSUNG", models: ["S24D400GAL"] },
+  { prefixes: ["3CM"], suggestPrefixes: ["3CM333", "3CM324", "3CM042"], expectedLen: "10 caracteres", equipo: "MONITOR", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
+  { prefixes: ["CNC"], suggestPrefixes: ["CNC834", "CNC837", "CNC004"], expectedLen: "10 caracteres", equipo: "MONITOR", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
+  { prefixes: ["63DCKAR", "V9-", "Y9-", "V90", "Y90"], suggestPrefixes: ["V9-0DW", "63DCKAR6WW"], expectedLen: "8-10 caracteres", equipo: "MONITOR", marca: "LENOVO", models: ["C24-40", "D22238FD0"] },
+  { prefixes: ["V528"], suggestPrefixes: ["V5280"], expectedLen: "9 caracteres", equipo: "MONITOR", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
+  { prefixes: ["4CE"], suggestPrefixes: ["4CE526D", "4CE526C"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
+  { prefixes: ["MXL4"], suggestPrefixes: ["MXL413", "MXL414"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP ELITE SFF 800 G9"] },
+  { prefixes: ["MXL835", "MXL83", "MXL9", "MXL"], suggestPrefixes: ["MXL8351", "MXL835", "MXL836", "MXL910", "MXL413"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF", "HP ELITE SFF 800 G9"] },
+  { prefixes: ["1CZ"], suggestPrefixes: ["1CZ111", "1CZ112"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP PRODESK 400 G7"] },
+  { prefixes: ["MJ01", "WJ01"], suggestPrefixes: ["MJ01A", "WJ01A"], expectedLen: "8 caracteres", equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73", "A12A00"] },
+  { prefixes: ["EL43"], suggestPrefixes: ["EL432"], expectedLen: "12 caracteres", equipo: "UPS", marca: "@FASE", models: ["AUR-650-LCD-USB"] },
+  { prefixes: ["EL63"], suggestPrefixes: ["EL634", "EL635"], expectedLen: "12 caracteres", equipo: "UPS", marca: "@FASE", models: ["AUR-1000-LCD-USB"] },
+  { prefixes: ["9CP"], suggestPrefixes: ["9CP410"], expectedLen: "10 caracteres", equipo: "TECLADO", marca: "HP", models: ["TPA-P001K"] },
+  { prefixes: ["BKTAR"], suggestPrefixes: ["BKTAR0"], expectedLen: "14 caracteres", equipo: "TECLADO", marca: "HP", models: ["TPA-P001K", "TPA-L001K", "TPA-D005K"] },
+  { prefixes: ["BEXJ", "BECJ"], suggestPrefixes: ["BEXJ40"], expectedLen: "14 caracteres", equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
+  { prefixes: ["7CL"], suggestPrefixes: ["7CL521", "7CL522"], expectedLen: "10 caracteres", equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
+  { prefixes: ["X6QL"], suggestPrefixes: ["X6QL036"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["L14150"] },
+  { prefixes: ["XCRC"], suggestPrefixes: ["XCRC01"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
+  { prefixes: ["XBJZ"], suggestPrefixes: ["XBJZ01"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
+  { prefixes: ["XCVD"], suggestPrefixes: ["XCVD00"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
+  { prefixes: ["X28E"], suggestPrefixes: ["X28E00"], expectedLen: "10 caracteres", equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+", "BL 595 WI+"] },
+  { prefixes: ["QTUF"], suggestPrefixes: ["QTUF45"], expectedLen: "10 caracteres", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
 ];
+
+// LONGITUD ESTIMADA DE SERIE SEGÚN MODELO SELECCIONADO
+const MODEL_SERIAL_LENGTHS = {
+  "HP PRODESK 600 G4 SFF": "10 caracteres (ej. MXL8351R4S)",
+  "HP PRO SFF 400 G9": "10 caracteres (ej. 4CE526D...)",
+  "HP ELITE SFF 800 G9": "10 caracteres (ej. MXL413...)",
+  "HP PRODESK 400 G7": "10 caracteres (ej. 1CZ111...)",
+  "THINKCENTRE M73": "8 caracteres (ej. MJ01A...)",
+  "S24D400GAL": "14-15 caracteres (ej. 0WUXHNAY601...)",
+  "C24-40": "8-10 caracteres (ej. V9-0DW...)",
+  "D22238FD0": "8-10 caracteres",
+  "HSD-0131-K": "10 caracteres (ej. 3CM333...)",
+  "HP P22H G4": "10 caracteres (ej. 3CM...)",
+  "HP P24 G5": "10 caracteres (ej. 3CM...)",
+  "V214A": "10 caracteres (ej. CNC...)",
+  "E233": "10 caracteres (ej. CNC...)",
+  "AUR-650-LCD-USB": "12 caracteres (ej. EL432...)",
+  "AUR-1000-LCD-USB": "12 caracteres (ej. EL634...)",
+  "WF-C5891": "10 caracteres (ej. XCRC01...)",
+  "WF-5891": "10 caracteres (ej. XCRC01...)",
+  "WF-5890": "10 caracteres (ej. XBJZ01...)",
+  "L14150": "10 caracteres (ej. X6QL036...)",
+  "WORKFORCE PRO EM-C8100": "10 caracteres (ej. XCVD00...)",
+  "BL 695WI+": "10 caracteres (ej. X28E00...)",
+  "BRIGHTLINK 485WI+": "10 caracteres (ej. QTUF45...)",
+  "TPA-P001K": "10-14 caracteres (ej. 9CP410...)",
+  "KU-1469": "14 caracteres (ej. BEXJ40...)"
+};
 
 const LABEL_MODEL_RULES = [
   { keywords: ["C24-40", "C2440", "63DC-KAR"], equipo: "MONITOR", marca: "LENOVO", modelo: "C24-40" },
@@ -187,6 +220,7 @@ let currentUser = localStorage.getItem("unprg_active_user_v10") || "";
 let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v10") || "[]");
 let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v10") || "[]");
 let cloudRecords = [];
+let hasInitialCloudSync = false;
 let isSyncing = false;
 let mediaStream = null;
 let videoTrack = null;
@@ -200,6 +234,7 @@ function selectLoginUser(name, el) {
   pickUser(name, el);
 }
 
+// INICIO DE SESIÓN SIN REVELAR FORMATO NI PISTAS DE CONTRASEÑA
 function doLogin() {
   const rawUser = document.getElementById("login-user").value || "";
   const rawPass = document.getElementById("login-pass").value || "";
@@ -208,34 +243,25 @@ function doLogin() {
   const errBox = document.getElementById("login-error");
 
   if (!user) {
-    errBox.textContent = "⛔ Falta seleccionar usuario: Toca arriba LUIS, DAMIAN, ANGELES o FERNANDO.";
+    errBox.textContent = "⛔ Selecciona tu usuario antes de continuar.";
     errBox.style.display = "block";
     return;
   }
 
   if (!AUTHORIZED_USERS[user]) {
-    errBox.textContent = `⛔ Usuario "${user}" no existe. Debe ser exactamente LUIS, DAMIAN, ANGELES o FERNANDO.`;
+    errBox.textContent = "⛔ Usuario no autorizado.";
     errBox.style.display = "block";
     return;
   }
 
   if (!pass) {
-    errBox.textContent = `⛔ Falta escribir la contraseña. Para ${user} es: ${user}@`;
-    errBox.style.display = "block";
-    return;
-  }
-
-  if (rawPass !== rawPass.trim()) {
-    errBox.textContent = `⚠️ Tienes un espacio en blanco al inicio o al final de la contraseña ("${rawPass}"). Bórralo e intenta de nuevo.`;
+    errBox.textContent = "⛔ Ingresa tu contraseña.";
     errBox.style.display = "block";
     return;
   }
 
   if (pass !== AUTHORIZED_USERS[user]) {
-    const detalle = !pass.endsWith("@")
-      ? `Le falta el símbolo "@" al final (escribiste "${pass}", debe ser "${user}@").`
-      : `Escribiste "${pass}", pero para ${user} debe ser "${user}@".`;
-    errBox.textContent = `⛔ Clave incorrecta: ${detalle}`;
+    errBox.textContent = "⛔ Usuario o contraseña incorrectos.";
     errBox.style.display = "block";
     return;
   }
@@ -258,7 +284,7 @@ function logoutUser() {
 window.onload = () => {
   const statusEl = document.getElementById("script-status");
   if (statusEl) {
-    statusEl.textContent = "✅ Sistema listo (v12 cargado correctamente)";
+    statusEl.textContent = "✅ Sistema listo (v13)";
   }
 
   if (currentUser && AUTHORIZED_USERS[currentUser]) {
@@ -313,6 +339,83 @@ function sanitizeCode(raw) {
     .trim();
 }
 
+// BOTÓN RÁPIDO "SIN CODIGO" PARA PATRIMONIAL
+function setSinCodigoPat() {
+  const inp = document.getElementById("cod-patrimonial");
+  inp.value = "SIN CODIGO";
+  validateCodes();
+  playBeep(880, 80);
+}
+
+// BOTÓN RÁPIDO "SIN SERIE" PARA SERIE
+function setSinSerie() {
+  const inp = document.getElementById("serie");
+  inp.value = "SIN SERIE";
+  document.getElementById("serie-prefix-chips").innerHTML = "";
+  validateCodes();
+  playBeep(880, 80);
+}
+
+// MÁSCARA ESTRICTA DE CÓDIGO PATRIMONIAL: SOLO 5 DÍGITOS - 2 DÍGITOS (O "SIN CODIGO")
+function onPatrimonialInput() {
+  const inp = document.getElementById("cod-patrimonial");
+  let raw = String(inp.value || "").toUpperCase();
+
+  // Permite escribir o pegar "SIN CODIGO"
+  if (raw === "SIN CODIGO" || raw === "SIN CÓDIGO") {
+    inp.value = "SIN CODIGO";
+    validateCodes();
+    return;
+  }
+
+  // Si empieza escribiendo letras de "SIN...", deja completar hacia SIN CODIGO
+  if (/^S(I(N(\s*(C(O(D(I(G(O)?)?)?)?)?)?)?)?)?$/.test(raw)) {
+    inp.value = raw;
+    validateCodes();
+    return;
+  }
+
+  // Extrae únicamente dígitos y da formato estricto 5 dígitos - 2 dígitos
+  const digits = raw.replace(/\D/g, "").slice(0, 7);
+  if (digits.length <= 5) {
+    inp.value = digits;
+  } else {
+    inp.value = `${digits.slice(0, 5)}-${digits.slice(5, 7)}`;
+  }
+
+  validateCodes();
+}
+
+function isValidPatrimonialFormat(val) {
+  if (val === "SIN CODIGO") return true;
+  return /^\d{5}-\d{2}$/.test(val);
+}
+
+function updateSerieLengthHint() {
+  const mod = (document.getElementById("modelo").value || "").trim().toUpperCase();
+  const hintEl = document.getElementById("serie-length-hint");
+  if (!hintEl) return;
+
+  if (mod && MODEL_SERIAL_LENGTHS[mod]) {
+    hintEl.textContent = `📏 ${MODEL_SERIAL_LENGTHS[mod]}`;
+    return;
+  }
+
+  // Busca longitud promedio aprendida de los registros reales de ese mismo modelo
+  if (mod) {
+    const sameModelSeries = getMergedLiveRecords()
+      .filter(r => String(r.modelo || "").toUpperCase() === mod && !EMPTY_CODE_TOKENS.has(String(r.serie || "").toUpperCase()))
+      .map(r => String(r.serie || "").trim().length);
+    if (sameModelSeries.length > 0) {
+      const avg = Math.round(sameModelSeries.reduce((a, b) => a + b, 0) / sameModelSeries.length);
+      hintEl.textContent = `📏 ~${avg} caracteres en este modelo (libre)`;
+      return;
+    }
+  }
+
+  hintEl.textContent = "Longitud libre según modelo";
+}
+
 function onSerieInput() {
   let rawVal = document.getElementById("serie").value;
   let clean = sanitizeCode(rawVal);
@@ -327,33 +430,38 @@ function onSerieInput() {
 
   const prefixContainer = document.getElementById("serie-prefix-chips");
   prefixContainer.innerHTML = "";
+  const hintEl = document.getElementById("serie-length-hint");
 
-  if (clean.length >= 2 && clean.length <= 7) {
+  // Sugerencias de prefijos largos (ej. MXL8351 -> HP PRODESK 600 G4 SFF) desde reglas y desde los datos registrados
+  if (!EMPTY_CODE_TOKENS.has(clean) && clean.length >= 2 && clean.length <= 8) {
     const suggestions = new Map();
 
     SERIES_PATTERNS.forEach(rule => {
       (rule.suggestPrefixes || []).forEach(sp => {
         if (sp.startsWith(clean) && sp !== clean) {
-          suggestions.set(sp, `${rule.equipo} ${rule.models[0]}`);
+          suggestions.set(sp, `${rule.equipo} ${rule.models[0]} (${rule.expectedLen})`);
         }
       });
     });
 
+    // Aprende prefijos comunes de 6 y 7 caracteres de los registros reales guardados (ej. MXL8351)
     const allLive = getMergedLiveRecords();
     allLive.forEach(r => {
       const s = String(r.serie || "").toUpperCase();
-      if (s.startsWith(clean) && s.length >= 7) {
-        const pref6 = s.slice(0, 6);
-        if (pref6 !== clean && !suggestions.has(pref6)) {
-          suggestions.set(pref6, `${r.equipo || ""} ${r.modelo || ""}`.trim());
-        }
+      if (!EMPTY_CODE_TOKENS.has(s) && s.startsWith(clean) && s.length >= 8) {
+        [s.slice(0, 7), s.slice(0, 6)].forEach(pref => {
+          if (pref.startsWith(clean) && pref !== clean && !suggestions.has(pref)) {
+            const desc = `${r.equipo || ""} ${r.modelo || ""}`.trim();
+            suggestions.set(pref, desc ? `${desc} (${s.length} car.)` : `${s.length} caracteres`);
+          }
+        });
       }
     });
 
     Array.from(suggestions.entries()).slice(0, 6).forEach(([pref, label]) => {
       const chip = document.createElement("span");
       chip.className = "chip chip-serie";
-      chip.textContent = label ? `⚡ ${pref}... (${label})` : `⚡ ${pref}...`;
+      chip.textContent = label ? `⚡ ${pref}... → ${label}` : `⚡ ${pref}...`;
       chip.onclick = () => {
         const inp = document.getElementById("serie");
         inp.value = pref;
@@ -367,31 +475,53 @@ function onSerieInput() {
   const autoBox = document.getElementById("alert-auto");
   autoBox.style.display = "none";
 
-  if (!document.getElementById("lock-equipment").checked) {
-    let matched = false;
+  if (!EMPTY_CODE_TOKENS.has(clean)) {
+    let matchedRule = null;
     for (const rule of SERIES_PATTERNS) {
       if (rule.prefixes.some(pref => clean.startsWith(pref))) {
-        setEquipo(rule.equipo);
-        setMarca(rule.marca);
-        document.getElementById("modelo").value = rule.models[0];
-        autoBox.textContent = `✨ Serie reconocida: ${rule.equipo} ${rule.marca} → ${rule.models[0]}`;
-        autoBox.style.display = "block";
-        matched = true;
+        matchedRule = rule;
         break;
       }
     }
-    if (!matched && clean.length >= 5) {
-      const pref = clean.slice(0, 5);
-      const similar = getMergedLiveRecords().find(r => String(r.serie || "").toUpperCase().startsWith(pref) && r.equipo);
-      if (similar) {
-        setEquipo(similar.equipo);
-        if (similar.marca) setMarca(similar.marca);
-        if (similar.modelo) document.getElementById("modelo").value = similar.modelo;
-        autoBox.textContent = `✨ Patrón aprendido (${pref}...): ${similar.equipo} ${similar.marca || ""} → ${similar.modelo || ""}`;
+
+    if (matchedRule) {
+      if (hintEl) hintEl.textContent = `📏 ${matchedRule.expectedLen} (actual: ${clean.length})`;
+      if (!document.getElementById("lock-equipment").checked) {
+        setEquipo(matchedRule.equipo);
+        setMarca(matchedRule.marca);
+        document.getElementById("modelo").value = matchedRule.models[0];
+        autoBox.textContent = `✨ Patrón reconocido: ${matchedRule.equipo} ${matchedRule.marca} → ${matchedRule.models[0]} (${matchedRule.expectedLen})`;
         autoBox.style.display = "block";
+      }
+    } else if (clean.length >= 4) {
+      // Busca coincidencia por los primeros 7, 6, 5 o 4 caracteres en registros existentes (ej. MXL8351...)
+      const allLive = getMergedLiveRecords();
+      let similar = null;
+      for (let len = Math.min(7, clean.length); len >= 4; len--) {
+        const pref = clean.slice(0, len);
+        similar = allLive.find(r => {
+          const rs = String(r.serie || "").toUpperCase();
+          return !EMPTY_CODE_TOKENS.has(rs) && rs.startsWith(pref) && r.equipo;
+        });
+        if (similar) break;
+      }
+
+      if (similar) {
+        const refLen = String(similar.serie || "").trim().length;
+        if (hintEl) hintEl.textContent = `📏 ~${refLen} caracteres (actual: ${clean.length})`;
+        if (!document.getElementById("lock-equipment").checked) {
+          setEquipo(similar.equipo);
+          if (similar.marca) setMarca(similar.marca);
+          if (similar.modelo) document.getElementById("modelo").value = similar.modelo;
+          autoBox.textContent = `✨ Patrón aprendido de data: ${similar.equipo} ${similar.marca || ""} → ${similar.modelo || ""} (~${refLen} car.)`;
+          autoBox.style.display = "block";
+        }
+      } else {
+        updateSerieLengthHint();
       }
     }
   }
+
   validateCodes();
 }
 
@@ -420,9 +550,13 @@ function updateHelperChips() {
     const span = document.createElement("span");
     span.className = "chip chip-sub";
     span.textContent = mod;
-    span.onclick = () => { document.getElementById("modelo").value = mod; };
+    span.onclick = () => {
+      document.getElementById("modelo").value = mod;
+      updateSerieLengthHint();
+    };
     modContainer.appendChild(span);
   });
+  updateSerieLengthHint();
 }
 
 function validateCodes() {
@@ -431,32 +565,38 @@ function validateCodes() {
   const dupBox = document.getElementById("alert-dup");
   const patWarnBox = document.getElementById("alert-pat-warn");
   const btnSave = document.getElementById("btn-save");
-  const skip = ["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"];
 
   let blockMsg = "";
   let warnPatMsg = "";
   const allRecords = getMergedLiveRecords();
 
-  if (!skip.includes(ser)) {
-    const serHit = allRecords.find(r => String(r.serie).toUpperCase() === ser);
+  // 1. Validar formato de patrimonial (solo 5 dígitos - 2 dígitos o SIN CODIGO)
+  if (pat && !isValidPatrimonialFormat(pat)) {
+    warnPatMsg = "⚠️ Formato Patrimonial: debe tener 5 dígitos, guion y 2 dígitos (ej. 77797-18) o presionar SIN CODIGO.";
+  }
+
+  // 2. Validar duplicado de SERIE (ignora SIN SERIE / S/N)
+  if (!EMPTY_CODE_TOKENS.has(ser)) {
+    const serHit = allRecords.find(r => String(r.serie || "").trim().toUpperCase() === ser);
     if (serHit) {
       blockMsg = `⛔ SERIE DUPLICADA: La Serie "${ser}" ya fue registrada en ${serHit.facultad} - ${serHit.area} (ID #${serHit.id}).`;
     }
   }
 
-  if (!blockMsg && !skip.includes(pat)) {
+  // 3. Validar duplicado de PATRIMONIAL (ignora SIN CODIGO / S/N; permite guardar si tiene distinta serie o SIN SERIE)
+  if (!blockMsg && !EMPTY_CODE_TOKENS.has(pat) && isValidPatrimonialFormat(pat)) {
     const inInitial = INITIAL_PATRIMONIALS.has(pat);
-    const patHits = allRecords.filter(r => String(r.codPatrimonial).toUpperCase() === pat);
+    const patHits = allRecords.filter(r => String(r.codPatrimonial || "").trim().toUpperCase() === pat);
 
     if (patHits.length > 0) {
       const lastHit = patHits[0];
-      if (!skip.includes(ser) && String(lastHit.serie).toUpperCase() === ser) {
+      if (!EMPTY_CODE_TOKENS.has(ser) && String(lastHit.serie || "").trim().toUpperCase() === ser) {
         blockMsg = `⛔ REGISTRO IDÉNTICO: El Patrimonial "${pat}" con Serie "${ser}" ya existe (ID #${lastHit.id}).`;
       } else {
-        warnPatMsg = `⚠️ PATRIMONIAL REPETIDO (${pat}): Ya existe en ${lastHit.facultad} - ${lastHit.area} (Serie: ${lastHit.serie}). Se PERMITIRÁ guardar con distinta serie y se marcará en ROJO para revisión.`;
+        warnPatMsg = `⚠️ PATRIMONIAL REPETIDO (${pat}): Ya existe en ${lastHit.facultad} - ${lastHit.area} (Serie: ${lastHit.serie}). Se permite guardar y se marcará en ROJO para revisión.`;
       }
     } else if (inInitial) {
-      warnPatMsg = `⚠️ PATRIMONIAL EN BASE INICIAL (${pat}): Ya figura en los 407 equipos previos. Si tiene distinta serie, puedes guardarlo y quedará marcado en ROJO.`;
+      warnPatMsg = `⚠️ PATRIMONIAL EN BASE INICIAL (${pat}): Figura en los 407 equipos previos. Se permite guardar y quedará marcado en ROJO.`;
     }
   }
 
@@ -502,7 +642,7 @@ async function openCamera(field, mode) {
     snapBtn.style.display = "flex";
     actionsDiv.style.gridTemplateColumns = "1fr 1fr";
     document.getElementById("cam-title").textContent =
-      `📸 FOTO 360° → ${field === 'patrimonial' ? 'PATRIMONIAL (IMPRESO/MANUAL)' : 'SERIE + DATOS'}`;
+      `📸 FOTO 360° → ${field === 'patrimonial' ? 'PATRIMONIAL (5-2 DÍGITOS)' : 'SERIE + DATOS'}`;
     document.getElementById("cam-hint").textContent =
       "Toma la foto desde cualquier ángulo (vertical, horizontal o invertido).";
   } else if (mode === "barcode") {
@@ -669,7 +809,7 @@ function handleDetectedValue(raw) {
 
   if (activeField === "patrimonial") {
     document.getElementById("cod-patrimonial").value = clean;
-    validateCodes();
+    onPatrimonialInput();
   } else {
     document.getElementById("serie").value = clean;
     onSerieInput();
@@ -726,7 +866,7 @@ async function runMultiAngleOCR(sourceCanvas, targetField) {
 
   try {
     for (const deg of angles) {
-      ocrBox.textContent = `⏳ Analizando foto en ángulo ${deg}° (${targetField === 'serie' ? 'Serie + Equipo/Modelo' : 'Patrimonial impreso/manual'})...`;
+      ocrBox.textContent = `⏳ Analizando foto en ángulo ${deg}° (${targetField === 'serie' ? 'Serie + Equipo/Modelo' : 'Patrimonial 5-2 dígitos'})...`;
       ocrBox.style.display = "block";
       const rotated = rotateCanvas(sourceCanvas, deg);
       const attempt = await extractAllFromPhoto(rotated, targetField);
@@ -742,6 +882,7 @@ async function runMultiAngleOCR(sourceCanvas, targetField) {
     if (targetField === "patrimonial") {
       if (result.patrimonial) {
         document.getElementById("cod-patrimonial").value = result.patrimonial;
+        onPatrimonialInput();
       }
       if (result.equipo && !document.getElementById("equipo").value && !document.getElementById("lock-equipment").checked) {
         setEquipo(result.equipo);
@@ -770,7 +911,7 @@ async function runMultiAngleOCR(sourceCanvas, targetField) {
     } else {
       ocrBox.textContent = targetField === "serie"
         ? `⚠️ No se halló serie clara en ningún ángulo. Acerca la cámara o usa 🔦 Linterna.`
-        : `⚠️ No se halló código patrimonial. Si está escrito a mano, acércalo y mejora la iluminación.`;
+        : `⚠️ No se halló código patrimonial de 5-2 dígitos. Si no tiene, toca "SIN CODIGO".`;
     }
   } catch (e) {
     ocrBox.textContent = "❌ Error al analizar la imagen.";
@@ -795,9 +936,10 @@ async function extractAllFromPhoto(canvas, targetField) {
     const normalizedForDigits = rawText
       .replace(/[OQ]/g, "0")
       .replace(/[IL|]/g, "1")
-      .replace(/\bS(?=\d{3,4}[-–—.·•\s])/g, "5");
+      .replace(/\bS(?=\d{4}[-–—.·•\s])/g, "5");
 
-    const patMatch = normalizedForDigits.match(/\b0?\d{4,5}\s*[-–—.·•]\s*\d{2}\b/);
+    // Solo extrae patrón estricto 5 dígitos - 2 dígitos
+    const patMatch = normalizedForDigits.match(/\b\d{5}\s*[-–—.·•]\s*\d{2}\b/);
     let equipo = "";
     let facultad = "";
 
@@ -926,7 +1068,31 @@ async function syncCloud(manual) {
     const r = await fetch(`${PERMANENT_SHEETS_URL}?t=${Date.now()}`);
     const data = await r.json();
     if (data.status === "ok" && Array.isArray(data.registros)) {
-      cloudRecords = data.registros;
+      // Filtra cualquier fila vacía que pudiera venir en el arreglo
+      cloudRecords = data.registros.filter(rec =>
+        (rec.equipo && String(rec.equipo).trim() !== "") ||
+        (rec.serie && String(rec.serie).trim() !== "")
+      );
+      hasInitialCloudSync = true;
+
+      // Si se borró una fila de prueba directamente en Excel, la limpia de sessionRecords local para no inflar el contador
+      if (offlineQueue.length === 0 && sessionRecords.length > 0) {
+        const cloudIds = new Set(cloudRecords.map(x => Number(x.id)));
+        const cloudSeries = new Set(
+          cloudRecords
+            .map(x => String(x.serie || "").trim().toUpperCase())
+            .filter(s => !EMPTY_CODE_TOKENS.has(s))
+        );
+        const pruned = sessionRecords.filter(loc =>
+          cloudIds.has(Number(loc.id)) ||
+          (!EMPTY_CODE_TOKENS.has(String(loc.serie || "").toUpperCase()) && cloudSeries.has(String(loc.serie || "").toUpperCase()))
+        );
+        if (pruned.length !== sessionRecords.length) {
+          sessionRecords = pruned;
+          localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
+        }
+      }
+
       const hora = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       status.innerHTML = `<span class="live-dot"></span>En Vivo: ${cloudRecords.length} nuevos compartidos`;
       document.getElementById("last-sync-time").textContent = `Sincronizado: ${hora}`;
@@ -947,20 +1113,40 @@ async function saveEquipment() {
     return;
   }
 
+  const rawPat = sanitizeCode(document.getElementById("cod-patrimonial").value);
+  const rawSer = sanitizeCode(document.getElementById("serie").value);
+
   const rec = {
     id: parseInt(document.getElementById("id-equipo").value, 10) || 408,
     equipo: document.getElementById("equipo").value.trim().toUpperCase(),
-    codPatrimonial: sanitizeCode(document.getElementById("cod-patrimonial").value) || "S/N",
+    codPatrimonial: rawPat === "SIN CÓDIGO" ? "SIN CODIGO" : rawPat,
     marca: document.getElementById("marca").value.trim().toUpperCase(),
     modelo: document.getElementById("modelo").value.trim().toUpperCase(),
-    serie: sanitizeCode(document.getElementById("serie").value) || "S/N",
+    serie: rawSer,
     facultad: document.getElementById("facultad").value.trim().toUpperCase(),
     area: document.getElementById("area").value.trim().toUpperCase(),
     registrador: currentUser
   };
 
-  if (!rec.equipo || !rec.facultad || !rec.area) {
-    alert("Falta completar el EQUIPO, la FACULTAD o el ÁREA.");
+  // TODOS LOS CAMPOS SON OBLIGATORIOS
+  const missing = [];
+  if (!rec.facultad) missing.push("FACULTAD / OFICINA");
+  if (!rec.area) missing.push("ÁREA / AMBIENTE");
+  if (!rec.codPatrimonial) missing.push("CÓDIGO PATRIMONIAL (o toca SIN CODIGO)");
+  if (!rec.serie) missing.push("NÚMERO DE SERIE (o toca SIN SERIE)");
+  if (!rec.equipo) missing.push("TIPO DE EQUIPO");
+  if (!rec.marca) missing.push("MARCA");
+  if (!rec.modelo) missing.push("MODELO");
+
+  if (missing.length > 0) {
+    alert(`⛔ Todos los campos son obligatorios.\nFalta completar:\n• ${missing.join("\n• ")}`);
+    return;
+  }
+
+  // Validación estricta de 5 dígitos - 2 dígitos (o SIN CODIGO)
+  if (!isValidPatrimonialFormat(rec.codPatrimonial)) {
+    alert("⛔ El Código Patrimonial debe tener exactamente 5 dígitos, guion y 2 dígitos (ej. 77797-18) o usar el botón SIN CODIGO.");
+    document.getElementById("cod-patrimonial").focus();
     return;
   }
 
@@ -1046,8 +1232,10 @@ function updateOfflineUI() {
 
 function updateCorrelativeID() {
   let maxId = 407;
-  sessionRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
   cloudRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
+  if (!hasInitialCloudSync || offlineQueue.length > 0) {
+    sessionRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
+  }
   const next = maxId + 1;
   document.getElementById("id-equipo").value = next;
   document.getElementById("id-display").textContent = next;
@@ -1056,22 +1244,22 @@ function updateCorrelativeID() {
 }
 
 function getMergedLiveRecords() {
-  const skip = new Set(["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"]);
-
   const buildUniqueKey = (r) => {
     const ser = String(r.serie || "").trim().toUpperCase();
     const pat = String(r.codPatrimonial || "").trim().toUpperCase();
-    if (!skip.has(ser)) return `SER:${ser}`;
+    if (!EMPTY_CODE_TOKENS.has(ser)) return `SER:${ser}`;
     return `ID:${r.id}|PAT:${pat}`;
   };
 
   const myMap = new Map();
   sessionRecords.forEach(r => {
+    if (!r || (!r.equipo && !r.serie)) return;
     myMap.set(buildUniqueKey(r), r);
   });
 
   const map = new Map();
   cloudRecords.forEach(r => {
+    if (!r || (!r.equipo && !r.serie)) return;
     const key = buildUniqueKey(r);
     const localMatch = myMap.get(key);
     map.set(key, {
@@ -1081,26 +1269,30 @@ function getMergedLiveRecords() {
     });
   });
 
-  sessionRecords.forEach(r => {
-    const key = buildUniqueKey(r);
-    if (!map.has(key)) {
-      map.set(key, { ...r, registrador: r.registrador || currentUser || "TÚ", isMine: true });
-    }
-  });
+  // Solo mezcla sessionRecords no subidos aún (offline) o antes de la primera sincronización
+  if (!hasInitialCloudSync || offlineQueue.length > 0) {
+    sessionRecords.forEach(r => {
+      if (!r || (!r.equipo && !r.serie)) return;
+      const key = buildUniqueKey(r);
+      if (!map.has(key)) {
+        map.set(key, { ...r, registrador: r.registrador || currentUser || "TÚ", isMine: true });
+      }
+    });
+  }
 
   const list = Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
 
   const patCounts = {};
   list.forEach(r => {
-    const p = String(r.codPatrimonial || "").toUpperCase();
-    if (!skip.has(p)) {
+    const p = String(r.codPatrimonial || "").trim().toUpperCase();
+    if (!EMPTY_CODE_TOKENS.has(p)) {
       patCounts[p] = (patCounts[p] || 0) + 1;
     }
   });
 
   list.forEach(r => {
-    const p = String(r.codPatrimonial || "").toUpperCase();
-    r.isRepeatedPat = !skip.has(p) && (patCounts[p] > 1 || INITIAL_PATRIMONIALS.has(p));
+    const p = String(r.codPatrimonial || "").trim().toUpperCase();
+    r.isRepeatedPat = !EMPTY_CODE_TOKENS.has(p) && (patCounts[p] > 1 || INITIAL_PATRIMONIALS.has(p));
   });
 
   return list;
@@ -1143,8 +1335,8 @@ function renderLiveFeed() {
       <td><b>${r.id}</b></td>
       <td><span class="tag-user">👤 ${r.registrador || "EQUIPO"}</span></td>
       <td><b>${r.equipo || ""}</b><br><span style="color:var(--muted); font-size:0.74rem;">${r.marca || ""} ${r.modelo || ""}</span></td>
-      <td><b>${r.codPatrimonial || "S/N"}</b>${r.isRepeatedPat ? '<br><span style="font-size:0.68rem; color:#fca5a5;">⚠️ PAT. REPETIDO</span>' : ''}</td>
-      <td>${r.serie || "S/N"}</td>
+      <td><b>${r.codPatrimonial || "SIN CODIGO"}</b>${r.isRepeatedPat ? '<br><span style="font-size:0.68rem; color:#fca5a5;">⚠️ PAT. REPETIDO</span>' : ''}</td>
+      <td>${r.serie || "SIN SERIE"}</td>
       <td><b>${r.facultad || ""}</b><br><span style="color:#bae6fd; font-size:0.74rem;">${r.area || ""}</span></td>
     </tr>
   `).join("");
