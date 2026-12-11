@@ -197,24 +197,45 @@ let activeMode = "barcode";
 let zxingReader = null;
 
 function selectLoginUser(name, el) {
-  document.querySelectorAll(".user-pill").forEach(p => p.classList.remove("selected"));
-  el.classList.add("selected");
-  document.getElementById("login-user").value = name;
-  document.getElementById("login-pass").focus();
+  pickUser(name, el);
 }
 
 function doLogin() {
-  const user = (document.getElementById("login-user").value || "").trim().toUpperCase();
-  const pass = (document.getElementById("login-pass").value || "").trim().toUpperCase();
+  const rawUser = document.getElementById("login-user").value || "";
+  const rawPass = document.getElementById("login-pass").value || "";
+  const user = rawUser.trim().toUpperCase();
+  const pass = rawPass.trim().toUpperCase();
   const errBox = document.getElementById("login-error");
 
-  if (!AUTHORIZED_USERS[user]) {
-    errBox.textContent = "⛔ Usuario no autorizado. Solo LUIS, DAMIAN, ANGELES o FERNANDO.";
+  if (!user) {
+    errBox.textContent = "⛔ Falta seleccionar usuario: Toca arriba LUIS, DAMIAN, ANGELES o FERNANDO.";
     errBox.style.display = "block";
     return;
   }
+
+  if (!AUTHORIZED_USERS[user]) {
+    errBox.textContent = `⛔ Usuario "${user}" no existe. Debe ser exactamente LUIS, DAMIAN, ANGELES o FERNANDO.`;
+    errBox.style.display = "block";
+    return;
+  }
+
+  if (!pass) {
+    errBox.textContent = `⛔ Falta escribir la contraseña. Para ${user} es: ${user}@`;
+    errBox.style.display = "block";
+    return;
+  }
+
+  if (rawPass !== rawPass.trim()) {
+    errBox.textContent = `⚠️ Tienes un espacio en blanco al inicio o al final de la contraseña ("${rawPass}"). Bórralo e intenta de nuevo.`;
+    errBox.style.display = "block";
+    return;
+  }
+
   if (pass !== AUTHORIZED_USERS[user]) {
-    errBox.textContent = `⛔ Clave incorrecta para ${user}. Recuerda el formato asignado.`;
+    const detalle = !pass.endsWith("@")
+      ? `Le falta el símbolo "@" al final (escribiste "${pass}", debe ser "${user}@").`
+      : `Escribiste "${pass}", pero para ${user} debe ser "${user}@".`;
+    errBox.textContent = `⛔ Clave incorrecta: ${detalle}`;
     errBox.style.display = "block";
     return;
   }
@@ -235,6 +256,11 @@ function logoutUser() {
 }
 
 window.onload = () => {
+  const statusEl = document.getElementById("script-status");
+  if (statusEl) {
+    statusEl.textContent = "✅ Sistema listo (v11 cargado correctamente)";
+  }
+
   if (currentUser && AUTHORIZED_USERS[currentUser]) {
     document.getElementById("login-screen").style.display = "none";
     document.getElementById("active-user-badge").textContent = `👤 ${currentUser}`;
@@ -763,16 +789,15 @@ function isValidSerialCandidate(code) {
 async function extractAllFromPhoto(canvas, targetField) {
   const res = await Tesseract.recognize(canvas, "eng+spa");
   const rawText = res.data.text.toUpperCase();
-  const lines = rawText.split(/
-+/).map(l => l.trim()).filter(Boolean);
+  const lines = rawText.split(/\n+/).map(l => l.trim()).filter(Boolean);
 
   if (targetField === "patrimonial") {
     const normalizedForDigits = rawText
       .replace(/[OQ]/g, "0")
       .replace(/[IL|]/g, "1")
-      .replace(/S(?=\d{3,4}[-–—.·•\s])/g, "5");
+      .replace(/\bS(?=\d{3,4}[-–—.·•\s])/g, "5");
 
-    const patMatch = normalizedForDigits.match(/0?\d{4,5}\s*[-–—.·•]\s*\d{2}/);
+    const patMatch = normalizedForDigits.match(/\b0?\d{4,5}\s*[-–—.·•]\s*\d{2}\b/);
     let equipo = "";
     let facultad = "";
 
@@ -783,7 +808,7 @@ async function extractAllFromPhoto(canvas, targetField) {
     else if (rawText.includes("PROYECTOR")) equipo = "PROYECTOR";
     else if (rawText.includes("TECLADO") || rawText.includes("KEYBOARD")) equipo = "TECLADO";
 
-    if (/OTI/.test(rawText) || rawText.includes("TECNOLOGIAS DE LA INFORMACION")) {
+    if (/\bOTI\b/.test(rawText) || rawText.includes("TECNOLOGIAS DE LA INFORMACION")) {
       facultad = "OFICINA CENTRAL DE INFORMATICA (OTI)";
     }
 
@@ -818,8 +843,7 @@ async function extractAllFromPhoto(canvas, targetField) {
   }
 
   if (!serie) {
-    const blockMatch = rawText.match(/(?:SERIAL\s*(?:NUMBER|NUMBRE|NO\.?)?|S\/N|SN|SERIE)\s*[:.#-]?\s*[
-\s]*\*?([A-Z0-9-]{6,22})\*?/);
+    const blockMatch = rawText.match(/(?:SERIAL\s*(?:NUMBER|NUMBRE|NO\.?)?|S\/N|SN|SERIE)\s*[:.#-]?\s*[\r\n\s]*\*?([A-Z0-9-]{6,22})\*?/);
     if (blockMatch && blockMatch[1]) {
       const candidate = sanitizeCode(blockMatch[1]);
       if (isValidSerialCandidate(candidate)) serie = candidate;
@@ -827,8 +851,7 @@ async function extractAllFromPhoto(canvas, targetField) {
   }
 
   if (!serie) {
-    const tokens = rawText.split(/[\s
-:*]+/);
+    const tokens = rawText.split(/[\s\n:*]+/);
     for (const tk of tokens) {
       const cleanTk = tk.replace(/[^A-Z0-9-]/g, "");
       if (
@@ -1123,8 +1146,7 @@ function downloadCSV() {
     r.id, r.equipo, r.codPatrimonial, r.marca, r.modelo, r.serie, r.facultad, r.area,
     r.registrador || "EQUIPO", r.isRepeatedPat ? "SI" : "NO"
   ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
-  const blob = new Blob(["﻿" + [head.join(","), ...lines].join("
-")], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `inventario_unprg_${new Date().toISOString().slice(0,10)}.csv`;
