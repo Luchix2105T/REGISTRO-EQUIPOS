@@ -47,12 +47,12 @@ body {
 
 .login-box {
   width: 100%;
-  max-width: 400px;
+  max-width: 410px;
   background: var(--card);
   border: 2px solid #38bdf8;
   border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
 }
 
 .login-box h2 {
@@ -65,31 +65,74 @@ body {
   text-align: center;
   color: var(--muted);
   font-size: 0.85rem;
-  margin: 0 0 10px 0;
+  margin: 0 0 12px 0;
 }
 
 .user-pills {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin: 14px 0;
+  margin: 12px 0 14px 0;
 }
 
 .user-pill {
   background: #0f172a;
-  border: 1.5px solid #334155;
+  border: 2px solid #334155;
   color: #e2e8f0;
-  padding: 10px;
+  padding: 12px 8px;
   border-radius: 10px;
   font-weight: 800;
+  font-size: 0.95rem;
   cursor: pointer;
   text-align: center;
+  transition: all 0.15s ease;
+}
+
+.user-pill:hover {
+  border-color: #38bdf8;
 }
 
 .user-pill.selected {
   background: var(--blue);
-  border-color: #60a5fa;
-  color: #fff;
+  border-color: #93c5fd;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.55);
+}
+
+.pass-wrap {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  margin-bottom: 8px;
+}
+
+.pass-wrap input {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.btn-eye {
+  background: #334155;
+  color: #f8fafc;
+  border: 2px solid #475569;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-eye:active {
+  background: #475569;
+}
+
+.script-check-msg {
+  font-size: 0.76rem;
+  color: #10b981;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 10px;
 }
 
 /* CABECERA */
