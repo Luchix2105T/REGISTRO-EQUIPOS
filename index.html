@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventario Patrimonial TI - UNPRG</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=11" />
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -15,20 +15,37 @@
     <div class="login-box">
       <h2>🔐 ACCESO INVENTARIO TI</h2>
       <p class="login-subtitle">
-        Selecciona tu usuario e ingresa tu clave asignada
+        Toca tu nombre y escribe tu clave (tu nombre + @)
       </p>
+
       <div class="user-pills">
-        <div class="user-pill" onclick="selectLoginUser('LUIS', this)">👤 LUIS</div>
-        <div class="user-pill" onclick="selectLoginUser('DAMIAN', this)">👤 DAMIAN</div>
-        <div class="user-pill" onclick="selectLoginUser('ANGELES', this)">👤 ANGELES</div>
-        <div class="user-pill" onclick="selectLoginUser('FERNANDO', this)">👤 FERNANDO</div>
+        <button type="button" class="user-pill" data-user="LUIS" onclick="pickUser('LUIS', this)">👤 LUIS</button>
+        <button type="button" class="user-pill" data-user="DAMIAN" onclick="pickUser('DAMIAN', this)">👤 DAMIAN</button>
+        <button type="button" class="user-pill" data-user="ANGELES" onclick="pickUser('ANGELES', this)">👤 ANGELES</button>
+        <button type="button" class="user-pill" data-user="FERNANDO" onclick="pickUser('FERNANDO', this)">👤 FERNANDO</button>
       </div>
-      <label for="login-user">USUARIO</label>
-      <input type="text" id="login-user" placeholder="LUIS, DAMIAN, ANGELES o FERNANDO" />
+
+      <label for="login-user">USUARIO SELECCIONADO</label>
+      <input type="text" id="login-user" placeholder="Toca arriba o escribe tu nombre" autocomplete="username" />
+
       <label for="login-pass">CONTRASEÑA</label>
-      <input type="password" id="login-pass" placeholder="Clave de acceso" onkeydown="if(event.key==='Enter') doLogin()" />
+      <div class="pass-wrap">
+        <input
+          type="password"
+          id="login-pass"
+          placeholder="Ej. LUIS@"
+          autocomplete="current-password"
+          onkeydown="if(event.key==='Enter') handleLoginClick()"
+        />
+        <button type="button" id="btn-toggle-pass" class="btn-eye" onclick="togglePassVisibility()" title="Mostrar u ocultar contraseña">
+          👁️ Ver
+        </button>
+      </div>
+
       <div id="login-error" class="alert alert-err"></div>
-      <button type="button" class="btn btn-green" onclick="doLogin()">🚀 INGRESAR AL SISTEMA</button>
+      <div id="script-status" class="script-check-msg">⏳ Verificando sistema...</div>
+
+      <button type="button" class="btn btn-green" onclick="handleLoginClick()">🚀 INGRESAR AL SISTEMA</button>
     </div>
   </div>
 
@@ -223,7 +240,7 @@
     </div>
   </div>
 
-  <!-- MODAL DE CÁMARA EN VIVO CON ENFOQUE ESPECIALIZADO, ZOOM Y LINTERNA -->
+  <!-- MODAL DE CÁMARA EN VIVO -->
   <div id="camera-modal">
     <div class="cam-top-bar">
       <div class="cam-title" id="cam-title">Cámara Activa</div>
@@ -256,6 +273,45 @@
 
   <canvas id="ocr-canvas" style="display:none;"></canvas>
 
-  <script src="app.js"></script>
+  <!-- Funciones de respaldo inmediato para selección de usuario y ojo de contraseña -->
+  <script>
+    function pickUser(name, el) {
+      document.querySelectorAll(".user-pill").forEach(function(p) { p.classList.remove("selected"); });
+      if (el) el.classList.add("selected");
+      var uInput = document.getElementById("login-user");
+      var pInput = document.getElementById("login-pass");
+      if (uInput) uInput.value = name;
+      if (pInput) {
+        pInput.placeholder = "Escribe " + name + "@";
+        pInput.focus();
+      }
+      var err = document.getElementById("login-error");
+      if (err) err.style.display = "none";
+    }
+
+    function togglePassVisibility() {
+      var pInput = document.getElementById("login-pass");
+      var btn = document.getElementById("btn-toggle-pass");
+      if (!pInput || !btn) return;
+      if (pInput.type === "password") {
+        pInput.type = "text";
+        btn.textContent = "🙈 Ocultar";
+      } else {
+        pInput.type = "password";
+        btn.textContent = "👁️ Ver";
+      }
+    }
+
+    function handleLoginClick() {
+      if (typeof doLogin === "function") {
+        doLogin();
+      } else {
+        var err = document.getElementById("login-error");
+        err.textContent = "⚠️ ERROR DE CARGA: El archivo app.js no se cargó todavía. Revisa que app.js esté en la raíz de GitHub y recarga con Ctrl + Shift + R.";
+        err.style.display = "block";
+      }
+    }
+  </script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
