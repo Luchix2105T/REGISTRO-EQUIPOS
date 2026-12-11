@@ -258,7 +258,7 @@ function logoutUser() {
 window.onload = () => {
   const statusEl = document.getElementById("script-status");
   if (statusEl) {
-    statusEl.textContent = "✅ Sistema listo (v11 cargado correctamente)";
+    statusEl.textContent = "✅ Sistema listo (v12 cargado correctamente)";
   }
 
   if (currentUser && AUTHORIZED_USERS[currentUser]) {
@@ -984,6 +984,11 @@ async function saveEquipment() {
       sessionRecords = sessionRecords.filter(x => x.id !== rec.id);
       localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
     } else {
+      if (out.id) {
+        rec.id = Number(out.id);
+        sessionRecords[0].id = rec.id;
+        localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
+      }
       cloudRecords.push(rec);
     }
     await syncCloud(false);
@@ -1051,15 +1056,23 @@ function updateCorrelativeID() {
 }
 
 function getMergedLiveRecords() {
+  const skip = new Set(["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"]);
+
+  const buildUniqueKey = (r) => {
+    const ser = String(r.serie || "").trim().toUpperCase();
+    const pat = String(r.codPatrimonial || "").trim().toUpperCase();
+    if (!skip.has(ser)) return `SER:${ser}`;
+    return `ID:${r.id}|PAT:${pat}`;
+  };
+
   const myMap = new Map();
   sessionRecords.forEach(r => {
-    const key = `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`;
-    myMap.set(key, r);
+    myMap.set(buildUniqueKey(r), r);
   });
 
   const map = new Map();
   cloudRecords.forEach(r => {
-    const key = `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`;
+    const key = buildUniqueKey(r);
     const localMatch = myMap.get(key);
     map.set(key, {
       ...r,
@@ -1069,7 +1082,7 @@ function getMergedLiveRecords() {
   });
 
   sessionRecords.forEach(r => {
-    const key = `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`;
+    const key = buildUniqueKey(r);
     if (!map.has(key)) {
       map.set(key, { ...r, registrador: r.registrador || currentUser || "TÚ", isMine: true });
     }
@@ -1078,7 +1091,6 @@ function getMergedLiveRecords() {
   const list = Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
 
   const patCounts = {};
-  const skip = new Set(["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"]);
   list.forEach(r => {
     const p = String(r.codPatrimonial || "").toUpperCase();
     if (!skip.has(p)) {
