@@ -4,1207 +4,258 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventario Patrimonial TI - UNPRG</title>
+  <link rel="stylesheet" href="styles.css" />
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: #1e293b;
-      --subcard: #131c31;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --blue: #2563eb;
-      --green: #059669;
-      --amber: #d97706;
-      --purple: #7c3aed;
-      --red: #dc2626;
-      --cyan: #0891b2;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0; padding: 12px; background: var(--bg); color: var(--text);
-      font-size: 16px; line-height: 1.4;
-    }
-    .container { max-width: 780px; margin: 0 auto; padding-bottom: 70px; }
-    header {
-      display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
-      gap: 8px;
-    }
-    h1 { font-size: 1.18rem; margin: 0; color: #38bdf8; }
-    .badge {
-      background: var(--blue); padding: 5px 12px; border-radius: 999px;
-      font-weight: 800; font-size: 0.88rem; white-space: nowrap;
-    }
-    .live-dot {
-      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-      background: #10b981; margin-right: 5px; box-shadow: 0 0 8px #10b981;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; margin-bottom: 14px;
-    }
-    .field-block {
-      background: var(--subcard); border: 1.5px solid #2d3b55;
-      border-radius: 12px; padding: 12px; margin-bottom: 14px;
-    }
-    .block-header {
-      display: flex; justify-content: space-between; align-items: center;
-      font-weight: 800; font-size: 0.95rem; color: #38bdf8; margin-bottom: 8px;
-      text-transform: uppercase; letter-spacing: 0.4px; gap: 6px; flex-wrap: wrap;
-    }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    input, select {
-      width: 100%; padding: 12px; border-radius: 8px; border: 2px solid var(--border);
-      background: #090d16; color: var(--text); font-size: 1.05rem; font-weight: 700;
-      margin-bottom: 8px;
-    }
-    input:focus, select:focus { outline: none; border-color: #38bdf8; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
-    .btn {
-      width: 100%; padding: 12px 10px; border: none; border-radius: 9px;
-      font-size: 0.9rem; font-weight: 700; cursor: pointer; color: white;
-      display: flex; align-items: center; justify-content: center; gap: 5px;
-      text-align: center;
-    }
-    .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-blue { background: var(--blue); }
-    .btn-cyan { background: var(--cyan); }
-    .btn-purple { background: var(--purple); }
-    .btn-amber { background: var(--amber); }
-    .btn-green { background: var(--green); font-size: 1.05rem; padding: 15px; }
-    .btn-red { background: var(--red); }
-    .btn-sm { padding: 6px 10px; font-size: 0.8rem; width: auto; background: #334155; }
-
-    /* ESTADÍSTICAS EN TIEMPO REAL */
-    .stats-bar {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-      margin-bottom: 12px;
-    }
-    .stat-box {
-      background: #0f172a; border: 1px solid #2d3b55; border-radius: 10px;
-      padding: 8px 6px; text-align: center;
-    }
-    .stat-num { font-size: 1.15rem; font-weight: 800; color: #38bdf8; }
-    .stat-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-
-    /* MODAL CÁMARA EN VIVO CON LINTERNA */
-    #camera-modal {
-      display: none; position: fixed; inset: 0; background: #000;
-      z-index: 9999; flex-direction: column; justify-content: space-between; padding: 14px;
-    }
-    .cam-top-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      max-width: 640px; width: 100%; margin: 0 auto; gap: 8px;
-    }
-    .cam-title { color: #38bdf8; font-weight: 800; font-size: 0.95rem; }
-    .btn-torch {
-      background: #334155; color: #f8fafc; border: 2px solid #64748b;
-      padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 0.85rem;
-      cursor: pointer; white-space: nowrap;
-    }
-    .btn-torch.on {
-      background: #facc15; color: #0f172a; border-color: #fef08a;
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.7);
-    }
-    .video-wrap {
-      position: relative; width: 100%; max-width: 640px; margin: 0 auto;
-      border-radius: 14px; overflow: hidden; background: #090d16;
-    }
-    .video-wrap.scan-border {
-      border: 2px solid #38bdf8;
-    }
-    video { width: 100%; display: block; max-height: 68vh; object-fit: contain; }
-    .scan-guide {
-      position: absolute; top: 50%; left: 5%; right: 5%; height: 42%;
-      transform: translateY(-50%); border: 3px solid #10b981;
-      border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.42);
-      pointer-events: none;
-    }
-    .scan-line {
-      position: absolute; top: 50%; left: 4%; right: 4%; height: 2px;
-      background: #ef4444; box-shadow: 0 0 8px #ef4444;
-    }
-    .cam-actions {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      max-width: 640px; width: 100%; margin: 0 auto;
-    }
-
-    /* ALERTAS Y CHIPS */
-    .alert {
-      padding: 11px; border-radius: 9px; font-weight: 700; font-size: 0.9rem;
-      margin-bottom: 10px; display: none;
-    }
-    .alert-err { background: rgba(220, 38, 38, 0.25); border: 2px solid var(--red); color: #fecaca; }
-    .alert-ok { background: rgba(5, 150, 105, 0.25); border: 1.5px solid #10b981; color: #a7f3d0; }
-    .alert-info { background: rgba(124, 58, 237, 0.25); border: 1.5px solid #a78bfa; color: #ede9fe; }
-
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .chip {
-      background: #334155; color: #f8fafc; border: 1px solid #475569;
-      padding: 6px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
-    }
-    .chip.active { background: var(--blue); border-color: #60a5fa; }
-    .chip-sub { background: #1e293b; border-color: #38bdf8; color: #bae6fd; }
-
-    .tag-me {
-      background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #10b981;
-      padding: 2px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
-    }
-    .tag-team {
-      background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8;
-      padding: 2px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { border-bottom: 1px solid var(--border); padding: 7px 5px; text-align: left; }
-    th { color: #38bdf8; }
-  </style>
 </head>
 <body>
 
-<div class="container">
-  <header>
-    <div>
-      <h1>📋 INVENTARIO TI - UNPRG</h1>
-      <div style="font-size:0.78rem; color:#10b981; font-weight:700;" id="cloud-status">
-        <span class="live-dot"></span>Conectando a Excel Compartido en vivo...
+  <!-- PANTALLA DE INICIO DE SESIÓN (4 REGISTRADORES AUTORIZADOS) -->
+  <div id="login-screen">
+    <div class="login-box">
+      <h2>🔐 ACCESO INVENTARIO TI</h2>
+      <p class="login-subtitle">
+        Selecciona tu usuario e ingresa tu clave asignada
+      </p>
+      <div class="user-pills">
+        <div class="user-pill" onclick="selectLoginUser('LUIS', this)">👤 LUIS</div>
+        <div class="user-pill" onclick="selectLoginUser('DAMIAN', this)">👤 DAMIAN</div>
+        <div class="user-pill" onclick="selectLoginUser('ANGELES', this)">👤 ANGELES</div>
+        <div class="user-pill" onclick="selectLoginUser('FERNANDO', this)">👤 FERNANDO</div>
       </div>
+      <label for="login-user">USUARIO</label>
+      <input type="text" id="login-user" placeholder="LUIS, DAMIAN, ANGELES o FERNANDO" />
+      <label for="login-pass">CONTRASEÑA</label>
+      <input type="password" id="login-pass" placeholder="Clave de acceso" onkeydown="if(event.key==='Enter') doLogin()" />
+      <div id="login-error" class="alert alert-err"></div>
+      <button type="button" class="btn btn-green" onclick="doLogin()">🚀 INGRESAR AL SISTEMA</button>
     </div>
-    <span class="badge" id="badge-total">407 reg.</span>
-  </header>
+  </div>
 
-  <button type="button" id="btn-offline" class="btn btn-amber" style="display:none; margin-bottom:12px;" onclick="flushOffline()">
-    ⏳ Subir Pendientes sin Señal (<span id="offline-num">0</span>)
-  </button>
-
-  <!-- 1. UBICACIÓN EN LOTE -->
-  <div class="card">
-    <div class="block-header">
-      <span>📍 1. Ubicación (Modo Lote)</span>
-      <label style="margin:0; color:#f8fafc; font-size:0.82rem; display:flex; align-items:center; gap:5px;">
-        <input type="checkbox" id="lock-loc" checked style="width:18px; height:18px; margin:0;" /> Fijar
-      </label>
-    </div>
-    <div class="grid-2">
+  <div class="container">
+    <header>
       <div>
-        <label>FACULTAD / DEPENDENCIA</label>
-        <select id="facultad" onchange="updateAreas()"></select>
+        <h1>📋 INVENTARIO TI - UNPRG</h1>
+        <div class="cloud-status-text" id="cloud-status">
+          <span class="live-dot"></span>Conectando a Excel Compartido en vivo...
+        </div>
       </div>
-      <div>
-        <label>ÁREA / AMBIENTE</label>
-        <input type="text" id="area" list="areas-list" placeholder="Ej. SALA DE LECTURA" />
-        <datalist id="areas-list"></datalist>
+      <div class="header-actions">
+        <span class="user-badge" id="active-user-badge">👤 --</span>
+        <button type="button" class="btn btn-sm" onclick="logoutUser()" title="Cambiar usuario">Salir</button>
+        <span class="badge" id="badge-total">407 total</span>
+      </div>
+    </header>
+
+    <button type="button" id="btn-offline" class="btn btn-amber offline-banner" onclick="flushOffline()">
+      ⏳ Subir Pendientes sin Señal (<span id="offline-num">0</span>)
+    </button>
+
+    <!-- 1. UBICACIÓN EN LOTE CON AUTOAPRENDIZAJE -->
+    <div class="card">
+      <div class="block-header">
+        <span>📍 1. Ubicación (Aprende Nuevas Áreas)</span>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="lock-loc" checked /> Fijar Ubicación
+        </label>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="facultad">FACULTAD / OFICINA (Elige o escribe)</label>
+          <input type="text" id="facultad" list="facultades-list" placeholder="Ej. FIZ, FCCBB, OTI..." oninput="onFacultadChange()" />
+          <datalist id="facultades-list"></datalist>
+        </div>
+        <div>
+          <label for="area">ÁREA / AMBIENTE (Aprende al guardar)</label>
+          <input type="text" id="area" list="areas-list" placeholder="Ej. SALA DE LECTURA" />
+          <datalist id="areas-list"></datalist>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. BLOQUE CÓDIGO PATRIMONIAL -->
+    <div class="field-block">
+      <div class="block-header">
+        <span>🏷️ 2. Código Patrimonial UNPRG</span>
+        <span class="id-counter">ID #<span id="id-display">408</span></span>
+      </div>
+      <input type="hidden" id="id-equipo" value="408" />
+      <input type="text" id="cod-patrimonial" placeholder="Ej. 01591-24 o 06914-25" oninput="validateCodes()" />
+      <div class="grid-3">
+        <button type="button" class="btn btn-amber" onclick="openCamera('patrimonial', 'barcode')">
+          📊 Barras Pat.
+        </button>
+        <button type="button" class="btn btn-cyan" onclick="openCamera('patrimonial', 'qr')">
+          📱 QR Pat.
+        </button>
+        <button type="button" class="btn btn-purple" onclick="openCamera('patrimonial', 'photo')">
+          📸 Foto 360° Pat.
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. BLOQUE NÚMERO DE SERIE + AUTOCOMPLETADO INTELIGENTE DE PREFIJOS -->
+    <div class="field-block">
+      <div class="block-header">
+        <span>🔍 3. Número de Serie (Sugiere Prefijos)</span>
+        <span class="auto-tag">Autocompleta Equipo/Modelo</span>
+      </div>
+      <input type="text" id="serie" placeholder="Escribe primeros dígitos (ej. MXL, 9CP, 4CE, 0WUX...)" oninput="onSerieInput()" />
+      <div class="chips" id="serie-prefix-chips"></div>
+      <div class="grid-3">
+        <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">
+          📊 Barras Serie
+        </button>
+        <button type="button" class="btn btn-cyan" onclick="openCamera('serie', 'qr')">
+          📱 QR Serie
+        </button>
+        <button type="button" class="btn btn-purple" onclick="openCamera('serie', 'photo')">
+          📸 Foto 360° Serie
+        </button>
+      </div>
+    </div>
+
+    <!-- ALERTAS -->
+    <div id="alert-dup" class="alert alert-err"></div>
+    <div id="alert-pat-warn" class="alert alert-warn"></div>
+    <div id="alert-auto" class="alert alert-ok"></div>
+    <div id="alert-ocr" class="alert alert-info"></div>
+
+    <!-- 4. DATOS DEL EQUIPO + MODO LOTE DE EQUIPOS IGUALES -->
+    <div class="card">
+      <div class="block-header">
+        <span>💻 4. Datos del Equipo</span>
+        <label class="checkbox-inline checkbox-yellow">
+          <input type="checkbox" id="lock-equipment" /> 🔁 Repetir Equipo/Modelo
+        </label>
+      </div>
+      
+      <label for="equipo">TIPO DE EQUIPO (Toque rápido o escriba):</label>
+      <div class="chips" id="equipo-chips">
+        <span class="chip" onclick="setEquipo('CPU')">CPU</span>
+        <span class="chip" onclick="setEquipo('MONITOR')">MONITOR</span>
+        <span class="chip" onclick="setEquipo('UPS')">UPS</span>
+        <span class="chip" onclick="setEquipo('IMPRESORA')">IMPRESORA</span>
+        <span class="chip" onclick="setEquipo('PROYECTOR')">PROYECTOR</span>
+        <span class="chip" onclick="setEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
+        <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
+        <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
+      </div>
+      <input type="text" id="equipo" placeholder="EQUIPO" oninput="updateHelperChips()" />
+
+      <label for="marca">MARCA (Toque rápido o edite):</label>
+      <div class="chips" id="marca-chips">
+        <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
+        <span class="chip chip-sub" onclick="setMarca('SAMSUNG')">SAMSUNG</span>
+        <span class="chip chip-sub" onclick="setMarca('LENOVO')">LENOVO</span>
+        <span class="chip chip-sub" onclick="setMarca('EPSON')">EPSON</span>
+        <span class="chip chip-sub" onclick="setMarca('@FASE')">@FASE</span>
+        <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
+        <span class="chip chip-sub" onclick="setMarca('RICOH')">RICOH</span>
+      </div>
+      <input type="text" id="marca" placeholder="MARCA" oninput="updateHelperChips()" />
+
+      <label for="modelo">MODELO (Sugerencias según equipo/marca, editable):</label>
+      <div class="chips" id="modelo-chips"></div>
+      <input type="text" id="modelo" placeholder="MODELO" />
+
+      <button type="button" id="btn-save" class="btn btn-green" onclick="saveEquipment()">
+        💾 GUARDAR EN EXCEL COMPARTIDO
+      </button>
+    </div>
+
+    <!-- 5. PROGRESO EN TIEMPO REAL DE TODO EL EQUIPO -->
+    <div class="card">
+      <div class="block-header">
+        <span>🌐 Progreso en Tiempo Real</span>
+        <div class="table-actions">
+          <button type="button" class="btn btn-sm" onclick="syncCloud(true)">🔄 Actualizar</button>
+          <button type="button" class="btn btn-sm" onclick="downloadCSV()">⬇️ CSV</button>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-box">
+          <div class="stat-num" id="stat-total-global">407</div>
+          <div class="stat-lbl">Total General</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num stat-green" id="stat-cloud-new">0</div>
+          <div class="stat-lbl">Nuevos Equipo</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num stat-amber" id="stat-my-count">0</div>
+          <div class="stat-lbl">Mis Registros</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num stat-red" id="stat-dup-pat">0</div>
+          <div class="stat-lbl">Pat. Repetidos</div>
+        </div>
+      </div>
+
+      <input
+        type="text"
+        id="search-live"
+        class="search-input"
+        placeholder="🔎 Buscar (Patrimonial, Serie, Equipo, Facultad, Área o Registrador)..."
+        oninput="renderLiveFeed()"
+      />
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Registró</th>
+              <th>Equipo / Modelo</th>
+              <th>Patrimonial</th>
+              <th>Serie</th>
+              <th>Facultad - Área</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-recent"></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>🔴 Filas en rojo = Código Patrimonial repetido con distinta serie</span>
+        <span id="last-sync-time">Sincronización en vivo cada 6s</span>
       </div>
     </div>
   </div>
 
-  <!-- 2. BLOQUE CÓDIGO PATRIMONIAL -->
-  <div class="field-block">
-    <div class="block-header">
-      <span>🏷️ 2. Código Patrimonial UNPRG</span>
-      <span style="font-size:0.78rem; color:var(--muted);">Siguiente ID #<span id="id-display">408</span></span>
+  <!-- MODAL DE CÁMARA EN VIVO CON ENFOQUE ESPECIALIZADO, ZOOM Y LINTERNA -->
+  <div id="camera-modal">
+    <div class="cam-top-bar">
+      <div class="cam-title" id="cam-title">Cámara Activa</div>
+      <button type="button" id="btn-torch" class="btn-torch" onclick="toggleTorch()">🔦 Linterna OFF</button>
     </div>
-    <input type="hidden" id="id-equipo" value="408" />
-    <input type="text" id="cod-patrimonial" placeholder="Ej. 01307-24 o 06914-25" oninput="validateDuplicates()" />
-    <div class="grid-3">
-      <button type="button" class="btn btn-amber" onclick="openCamera('patrimonial', 'barcode')">
-        📊 Barras Pat.
-      </button>
-      <button type="button" class="btn btn-cyan" onclick="openCamera('patrimonial', 'qr')">
-        📱 QR Pat.
-      </button>
-      <button type="button" class="btn btn-purple" onclick="openCamera('patrimonial', 'photo')">
-        📸 Foto Pat.
-      </button>
-    </div>
-  </div>
-
-  <!-- 3. BLOQUE NÚMERO DE SERIE + AUTOCOMPLETADO TOTAL -->
-  <div class="field-block">
-    <div class="block-header">
-      <span>🔍 3. Número de Serie (Fábrica)</span>
-      <span style="font-size:0.75rem; color:#10b981;">Autocompleta Todo el Equipo</span>
-    </div>
-    <input type="text" id="serie" placeholder="Escanea o escribe la serie" oninput="onSerieInput()" />
-    <div class="grid-3">
-      <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">
-        📊 Barras Serie
-      </button>
-      <button type="button" class="btn btn-cyan" onclick="openCamera('serie', 'qr')">
-        📱 QR Serie
-      </button>
-      <button type="button" class="btn btn-purple" onclick="openCamera('serie', 'photo')">
-        📸 Foto Serie
-      </button>
-    </div>
-  </div>
-
-  <!-- ALERTAS -->
-  <div id="alert-dup" class="alert alert-err"></div>
-  <div id="alert-auto" class="alert alert-ok"></div>
-  <div id="alert-ocr" class="alert alert-info"></div>
-
-  <!-- 4. DATOS DEL EQUIPO -->
-  <div class="card">
-    <div class="block-header"><span>💻 4. Datos del Equipo (Editable)</span></div>
     
-    <label>TIPO DE EQUIPO (Toque rápido o escriba):</label>
-    <div class="chips" id="equipo-chips">
-      <span class="chip" onclick="setEquipo('CPU')">CPU</span>
-      <span class="chip" onclick="setEquipo('PANTALLA')">PANTALLA</span>
-      <span class="chip" onclick="setEquipo('UPS')">UPS</span>
-      <span class="chip" onclick="setEquipo('IMPRESORA')">IMPRESORA</span>
-      <span class="chip" onclick="setEquipo('PROYECTOR')">PROYECTOR</span>
-      <span class="chip" onclick="setEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
-      <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
-      <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
-    </div>
-    <input type="text" id="equipo" placeholder="EQUIPO" oninput="updateHelperChips()" />
-
-    <label>MARCA (Toque rápido o edite):</label>
-    <div class="chips" id="marca-chips">
-      <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
-      <span class="chip chip-sub" onclick="setMarca('SAMSUNG')">SAMSUNG</span>
-      <span class="chip chip-sub" onclick="setMarca('LENOVO')">LENOVO</span>
-      <span class="chip chip-sub" onclick="setMarca('EPSON')">EPSON</span>
-      <span class="chip chip-sub" onclick="setMarca('@FASE')">@FASE</span>
-      <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
-      <span class="chip chip-sub" onclick="setMarca('RICOH')">RICOH</span>
-    </div>
-    <input type="text" id="marca" placeholder="MARCA" oninput="updateHelperChips()" />
-
-    <label>MODELO (Sugerencias según equipo/marca, editable):</label>
-    <div class="chips" id="modelo-chips"></div>
-    <input type="text" id="modelo" placeholder="MODELO" />
-
-    <button type="button" id="btn-save" class="btn btn-green" onclick="saveEquipment()">
-      💾 GUARDAR EN EXCEL COMPARTIDO
-    </button>
-  </div>
-
-  <!-- 5. PROGRESO EN TIEMPO REAL DE TODO EL EQUIPO -->
-  <div class="card">
-    <div class="block-header">
-      <span>🌐 Progreso en Tiempo Real</span>
-      <div style="display:flex; gap:6px;">
-        <button type="button" class="btn btn-sm" onclick="syncCloud(true)">🔄 Actualizar</button>
-        <button type="button" class="btn btn-sm" onclick="downloadCSV()">⬇️ CSV</button>
-      </div>
+    <div class="video-wrap" id="video-wrap">
+      <video id="cam-video" playsinline autoplay muted></video>
+      <div class="scan-guide-bar" id="cam-guide-bar"><div class="scan-line"></div></div>
+      <div class="scan-guide-qr" id="cam-guide-qr"></div>
     </div>
 
-    <div class="stats-bar">
-      <div class="stat-box">
-        <div class="stat-num" id="stat-total-global">407</div>
-        <div class="stat-lbl">Total General</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="stat-cloud-new" style="color:#10b981;">0</div>
-        <div class="stat-lbl">Nuevos Equipo</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="stat-my-count" style="color:#f59e0b;">0</div>
-        <div class="stat-lbl">Registrados por Mí</div>
-      </div>
+    <div class="zoom-bar" id="zoom-bar">
+      <span>🔍 Zoom:</span>
+      <input type="range" id="zoom-slider" min="1" max="4" step="0.1" value="1" oninput="applyCameraZoom(this.value)" />
+      <span id="zoom-val">1.0x</span>
     </div>
-
-    <input
-      type="text"
-      id="search-live"
-      placeholder="🔎 Buscar en registros en vivo (Patrimonial, Serie, Equipo, Facultad o Área)..."
-      oninput="renderLiveFeed()"
-      style="font-size:0.9rem; padding:10px; margin-bottom:10px;"
-    />
-
-    <div style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Origen</th>
-            <th>Equipo / Marca</th>
-            <th>Patrimonial</th>
-            <th>Serie</th>
-            <th>Facultad - Área</th>
-          </tr>
-        </thead>
-        <tbody id="tbody-recent"></tbody>
-      </table>
+    
+    <div class="cam-hint" id="cam-hint">
+      Enciende la 🔦 Linterna si está oscuro.
     </div>
-    <div style="font-size:0.75rem; color:var(--muted); margin-top:8px; text-align:right;" id="last-sync-time">
-      Sincronización automática cada 6 segundos
+    
+    <div class="cam-actions" id="cam-actions">
+      <button type="button" class="btn btn-purple" id="btn-snap-ocr" onclick="captureFrameForOCR()">
+        📸 Tomar Foto (Lee 0°/90°/180°/270°)
+      </button>
+      <button type="button" class="btn btn-red" id="btn-close-cam" onclick="closeCamera()">✖ Cerrar</button>
     </div>
   </div>
-</div>
 
-<!-- MODAL DE CÁMARA EN VIVO CON LINTERNA INTEGRADA -->
-<div id="camera-modal">
-  <div class="cam-top-bar">
-    <div class="cam-title" id="cam-title">Cámara Activa</div>
-    <button type="button" id="btn-torch" class="btn-torch" onclick="toggleTorch()">🔦 Linterna OFF</button>
-  </div>
-  
-  <div class="video-wrap" id="video-wrap">
-    <video id="cam-video" playsinline autoplay muted></video>
-    <div class="scan-guide" id="cam-guide"><div class="scan-line" id="cam-line"></div></div>
-  </div>
-  
-  <div style="text-align:center; color:#cbd5e1; font-size:0.85rem; margin:6px 0;" id="cam-hint">
-    Enciende la 🔦 Linterna si está oscuro.
-  </div>
-  
-  <div class="cam-actions" id="cam-actions">
-    <button type="button" class="btn btn-purple" id="btn-snap-ocr" onclick="captureFrameForOCR()">
-      📸 Tomar Foto y Extraer Todo
-    </button>
-    <button type="button" class="btn btn-red" id="btn-close-cam" onclick="closeCamera()">✖ Cerrar</button>
-  </div>
-</div>
+  <canvas id="ocr-canvas" style="display:none;"></canvas>
 
-<canvas id="ocr-canvas" style="display:none;"></canvas>
-
-<script>
-  const PERMANENT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbz1xYqVB_M7kufxGUmafP2xLyrpOvoa6U1Gc9wDH0S2oVmZQhOyzyOCD71oQNLmRb6t/exec";
-
-  const UNPRG_AREAS = {
-    "FIZ": ["SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL", "GESTIÓN ACADEMICA", "ADMINISTRACION Y CONTABILIDAD", "DECANATO", "SECRETARIA DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACIÓN", "UNIDAD DE POSTGRADO", "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL", "SALA DE SUSTENTACION", "SALA DE SESIONES", "LAB DE PRODUCTOS CARNICOS", "LAB DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL", "LABORATORIO DE NUTRICION", "LABORATORIO DE LECHERIA Y PRODUCTOS LACTEOS", "AULA 04", "AULA 05"],
-    "FCCBB": ["LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LAB DE MICROBIOLOGIA A", "LAB DE MICROBIOLOGIA B", "LAB DE MICROBIOLOGIA C", "LAB DE MICROBIOLOGIA D", "LAB DE MICROBIOLOGIA E", "LABORATORIO ECOLOGIA", "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS", "LABORATORIO DE PARASITOLOGIA", "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO", "SALA COMPUTO", "SOPORTE TECNICO", "MUSEO", "OFICINA ADMINISTRATIVA", "AMBIENTE DOCENTE 08", "AMBIENTE DOCENTE 09", "AMBIENTE DOCENTE 10", "AMBIENTE DOCENTE 11", "AMBIENTE DOCENTE 12", "AMBIENTE DOCENTE 14", "AMBIENTE DOCENTE 15", "OFICINA DOCENTE 16"],
-    "SECRETARIA GENERAL": ["GRADOS Y TITULOS", "TRAMITE DOCUMENTARIO", "ARCHIVO CENTRAL", "ACTAS Y CERTIFICADOS"],
-    "OFICINA DE TECNOLOGIAS DE LA INFORMACION": ["SOPORTE TECNICO", "REDES Y SERVIDORES", "DESARROLLO DE SISTEMAS", "OTI"],
-    "FAG": ["DECANATO", "ADMINISTRACION", "SALA DE LECTURA", "CENTRO DE COMPUTO", "LABORATORIOS"],
-    "FACEAC": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "BIBLIOTECA", "CENTRO DE COMPUTO"],
-    "FACHSE": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "BIBLIOTECA", "CENTRO DE COMPUTO"],
-    "FCJP": ["DECANATO", "ADMINISTRACION", "GRADOS Y TITULOS", "SALA DE LITIGACION"],
-    "FACFYM": ["DECANATO", "ADMINISTRACION", "CENTRO DE COMPUTO", "LABORATORIOS"],
-    "FICSA": ["DECANATO", "ADMINISTRACION", "CENTRO DE COMPUTO", "GABINETE TOPOGRAFIA", "LABORATORIO SUELOS"],
-    "FIQIA": ["DECANATO", "ADMINISTRACION", "LABORATORIOS", "PLANTA PILOTO"],
-    "FIME": ["DECANATO", "ADMINISTRACION", "TALLERES", "LABORATORIOS"],
-    "FIA": ["DECANATO", "ADMINISTRACION", "LABORATORIO HIDRAULICA", "CENTRO DE COMPUTO"],
-    "FMH": ["DECANATO", "ADMINISTRACION", "ANFITEATRO", "LABORATORIOS"],
-    "FE": ["DECANATO", "ADMINISTRACION", "GABINETE ENFERMERIA"],
-    "FMV": ["DECANATO", "ADMINISTRACION", "CLINICA VETERINARIA", "LABORATORIOS"],
-    "RECTORADO": ["DESPACHO RECTORAL", "ESCUELA DE POSGRADO", "IMAGEN INSTITUCIONAL"],
-    "VICERRECTORADO ACADEMICO": ["DESPACHO VRACAD", "SERVICIOS ACADEMICOS", "BIBLIOTECA CENTRAL", "ADMISION", "BIENESTAR UNIVERSITARIO"],
-    "VICERRECTORADO DE INVESTIGACION": ["DESPACHO VRINV", "INSTITUTO DE INVESTIGACION", "INCUBADORA DE EMPRESAS"],
-    "DIRECCION GENERAL DE ADMINISTRACION (DGA)": ["CONTABILIDAD", "TESORERIA", "ABASTECIMIENTO", "SERVICIOS GENERALES", "RECURSOS HUMANOS", "INVERSIONES"]
-  };
-
-  const COMMON_MODELS = {
-    "PANTALLA": ["S24D400GAL", "C24-40", "D22238FD0", "HSD-0131-K", "HP P22H G4", "HP P24 G5", "V214A", "E233"],
-    "CPU": ["HP PRO SFF 400 G9", "HP ELITE SFF 800 G9", "HP PRODESK 600 G4 SFF", "HP PRODESK 400 G7", "THINKCENTRE M73"],
-    "UPS": ["AUR-650-LCD-USB", "AUR-1000-LCD-USB", "NT-1012U"],
-    "IMPRESORA": ["WF-C5891", "WF-5891", "WF-5890", "L14150", "WORKFORCE PRO EM-C8100", "IMC2010", "IMC200"],
-    "PROYECTOR": ["BL 695WI+", "BRIGHTLINK 485WI+", "BL 475 WI+", "VPL-EX276"],
-    "TECLADO": ["TPA-L001K", "TPA-P001K", "TPA-D005K", "KU-1469", "HSA-C001K"],
-    "LAPTOP": ["THINKPAD L14 GEN1", "LATITUDE 3510", "PROBOOK 650 G3"],
-    "PANTALLA INTERACTIVA": ["SMART BOARD", "SAMSUNG FLIP", "VIEWSONIC VIEWBOARD"]
-  };
-
-  const INITIAL_PATRIMONIALS = new Set([
-    "01862-25","07649-25","02450-25","01688-25","07546-25","02095-25","05903-25","01161-24","01601-24","00155-25","07593-25",
-    "05928-25","01214-24","01544-24","07585-25","05858-25","00538-25","78095-18","78661-18","07580-25","78662-18","63246-12",
-    "05592-25","01167-24","01594-24","07678-25","78890-18","01694-24","05870-25","00537-25","61932-12","65655-13","50784-08",
-    "01832-25","02186-25","07675-25","01072-23","78787-18","05577-25","78352-18","01176-21","78136-18","78351-18","69911-15",
-    "01182-21","01123-21","07180-25","78260-18","79443-18","76024-28","78259-18","07274-25","79055-18","01178-21","76367-18",
-    "07204-25","01206-21","65598-13","80274-19","78283-18","07308-25","01210-21","01195-21","01188-21","05323-25","00454-25",
-    "07181-25","01196-21","74779-17","07162-25","74778-17","74780-17","78378-18","07172-25","78204-18","78377-18","82422-19",
-    "06128-25","82425-19","82423-19","82424-19","06149-25","82426-19","82421-19","01166-21","69912-15","64644-13","82701-19",
-    "82420-19","00271-20","00439-20","01198-21","78319-18","05966-25","78186-18","00451-25","01216-23","01042-23","08164-25",
-    "04975-25","71237-16","69914-15","71706-16","01108-23","01028-23","07524-25","78042-18","79092-18","07145-25","01113-23",
-    "01026-23","01252-23","06908-25","78039-18","79026-18","01731-24","03109-25","01112-23","01331-23","07095-25","01111-23",
-    "01021-23","06055-25","00410-22","67218-14","01110-23","01030-23","7142-25","01677-24","06795-25","68215-14","01106-23",
-    "01024-23","07548-25","01105-23","01023-23","06956-25","01107-23","01027-23","07094-25","00528-25","74798-17","01109-23",
-    "01025-23","07340-25","01115-23","01029-23","07389-25","01202-21","01184-21","01201-21","07399-25","65581-13","66055-13",
-    "65491-13","69605-14","69397-14","69588-14","59316-11","69587-14","69403-14","69604-14","69593-14","80242-19","69608-14",
-    "49817-08","69392-14","69586-14","60169-11","49148-08","78372-18","78185-18","54117-09","78302-18","78148-18","78301-18",
-    "82427-19","01204-21","01190-21","01203-21","07192-25","06561-25","79614-18","74993-17","78274-18","78167-18","78273-18",
-    "49074-08","02089-25","01878-25","07568-25","01837-25","02209-25","07567-25","00527-25","05896-25","01215-24","01596-24",
-    "00196-24","01162-24","01600-24","005396-25","05897-25","07619-25","78116-18","78813-18","78814-18","07645-25","01218-24",
-    "01431-24","06959-25","01220-28","01595-24","07658-25","00741-25","05868-25","69404-14","65461-13","69589-14","07329-25",
-    "01181-21","01205-21","06796-25","01194-21","82225-19","77972-18","01209-21","05907-25","78284-18","64643-13","07669-25",
-    "01867-25","02092-25","07583-25","01693-25","02449-25","06926-25","63243-12","07618-25","01946-25","02231-25","07660-25",
-    "01796-25","02091-25","05606-25","61883-12","63245-12","07624-25","01834-25","02203-25","07670-25","01835-25","02204-25",
-    "07671-25","78133-18","78887-18","78888-18","80108-19","79593-18","07674-25","01830-25","02170-25","00535-25","05878-25",
-    "63244-12","05874-25","01221-24","01597-24","07694-25","01831-25","02171-25","05599-25","80126-19","80107-19","05590-25",
-    "01183-21","07118-25","01215-21","79624-18","01216-21","81408-18","80289-19","78788-18","07103-25","71703-16","80106-19",
-    "05595-25","01179-21","01211-21","06883-25","80105-19","05594-25","01934-25","02129-25","0768-25","03572-25","07700-25",
-    "03695-25","04478-25","07710-25","03793-25","04246-25","07409-25","03795-25","04486-25","07696-25","03575-25","04511-25",
-    "07424-25","03621-25","04528-25","07714-25","03694-25","04086-25","07699-25","03574-25","04342-25","07683-25","03696-25",
-    "04481-25","07716-25","79449-18","01187-21","01197-21","49266-08","78376-18","72310-17","03626-25","04507-25","7695-25",
-    "03758-25","04503-25","07412-25","03625-25","04489-25","07729-25","03693-25","04494-25","07715-25","03552-25","04501-25",
-    "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
-  ]);
-
-  const SERIES_PATTERNS = [
-    { prefixes: ["0WUX", "OWUX"], equipo: "PANTALLA", marca: "SAMSUNG", models: ["S24D400GAL"] },
-    { prefixes: ["3CM"], equipo: "PANTALLA", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
-    { prefixes: ["CNC"], equipo: "PANTALLA", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
-    { prefixes: ["63DCKAR", "V9-", "Y9-", "V90", "Y90"], equipo: "PANTALLA", marca: "LENOVO", models: ["C24-40", "D22238FD0"] },
-    { prefixes: ["V528"], equipo: "PANTALLA", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
-    { prefixes: ["4CE"], equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
-    { prefixes: ["MXL4"], equipo: "CPU", marca: "HP", models: ["HP ELITE SFF 800 G9"] },
-    { prefixes: ["MXL83", "MXL9"], equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF"] },
-    { prefixes: ["1CZ"], equipo: "CPU", marca: "HP", models: ["HP PRODESK 400 G7"] },
-    { prefixes: ["MJ01", "WJ01"], equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73", "A12A00"] },
-    { prefixes: ["EL43"], equipo: "UPS", marca: "@FASE", models: ["AUR-650-LCD-USB"] },
-    { prefixes: ["EL63"], equipo: "UPS", marca: "@FASE", models: ["AUR-1000-LCD-USB"] },
-    { prefixes: ["BKTAR"], equipo: "TECLADO", marca: "HP", models: ["TPA-L001K", "TPA-P001K", "TPA-D005K"] },
-    { prefixes: ["BEXJ", "BECJ"], equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
-    { prefixes: ["7CL"], equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
-    { prefixes: ["X6QL"], equipo: "IMPRESORA", marca: "EPSON", models: ["L14150"] },
-    { prefixes: ["XCRC"], equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
-    { prefixes: ["XBJZ"], equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
-    { prefixes: ["XCVD"], equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
-    { prefixes: ["X28E"], equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+", "BL 595 WI+"] },
-    { prefixes: ["QTUF"], equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
-  ];
-
-  const LABEL_MODEL_RULES = [
-    { keywords: ["C24-40", "C2440", "63DC-KAR"], equipo: "PANTALLA", marca: "LENOVO", modelo: "C24-40" },
-    { keywords: ["D22238FD0"], equipo: "PANTALLA", marca: "LENOVO", modelo: "D22238FD0" },
-    { keywords: ["S24D400", "LS24D400"], equipo: "PANTALLA", marca: "SAMSUNG", modelo: "S24D400GAL" },
-    { keywords: ["HSD-0131", "0131-K"], equipo: "PANTALLA", marca: "HP", modelo: "HSD-0131-K" },
-    { keywords: ["P22H G4"], equipo: "PANTALLA", marca: "HP", modelo: "HP P22H G4" },
-    { keywords: ["P24 G5"], equipo: "PANTALLA", marca: "HP", modelo: "HP P24 G5" },
-    { keywords: ["V214A"], equipo: "PANTALLA", marca: "HP", modelo: "V214A" },
-    { keywords: ["E233"], equipo: "PANTALLA", marca: "HP", modelo: "E233" },
-    { keywords: ["400 G9"], equipo: "CPU", marca: "HP", modelo: "HP PRO SFF 400 G9" },
-    { keywords: ["800 G9"], equipo: "CPU", marca: "HP", modelo: "HP ELITE SFF 800 G9" },
-    { keywords: ["600 G4"], equipo: "CPU", marca: "HP", modelo: "HP PRODESK 600 G4 SFF" },
-    { keywords: ["400 G7"], equipo: "CPU", marca: "HP", modelo: "HP PRODESK 400 G7" },
-    { keywords: ["THINKCENTRE", "M73"], equipo: "CPU", marca: "LENOVO", modelo: "THINKCENTRE M73" },
-    { keywords: ["AUR-1000", "1000-LCD"], equipo: "UPS", marca: "@FASE", modelo: "AUR-1000-LCD-USB" },
-    { keywords: ["AUR-650", "650-LCD"], equipo: "UPS", marca: "@FASE", modelo: "AUR-650-LCD-USB" },
-    { keywords: ["L14150"], equipo: "IMPRESORA", marca: "EPSON", modelo: "L14150" },
-    { keywords: ["C5891", "5891"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WF-C5891" },
-    { keywords: ["5890"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WF-5890" },
-    { keywords: ["C8100"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WORKFORCE PRO EM-C8100" },
-    { keywords: ["695WI"], equipo: "PROYECTOR", marca: "EPSON", modelo: "BL 695WI+" },
-    { keywords: ["485WI"], equipo: "PROYECTOR", marca: "EPSON", modelo: "BRIGHTLINK 485WI+" },
-    { keywords: ["TPA-L001K"], equipo: "TECLADO", marca: "HP", modelo: "TPA-L001K" },
-    { keywords: ["TPA-P001K"], equipo: "TECLADO", marca: "HP", modelo: "TPA-P001K" },
-    { keywords: ["KU-1469"], equipo: "TECLADO", marca: "HP", modelo: "KU-1469" }
-  ];
-
-  const FORBIDDEN_SERIAL_WORDS = new Set([
-    "NUMBER", "NUMBRE", "NUMER", "SERIAL", "SERIE", "MODEL", "MODELO",
-    "PRODUCT", "DESKTOP", "MONITOR", "LENOVO", "SAMSUNG", "EPSON", "HEWLETT",
-    "PACKARD", "CHINA", "VIETNAM", "INPUT", "OUTPUT", "VOLTAGE", "CURRENT",
-    "WARRANTY", "LIMITED", "VERSION", "COPYRIGHT", "RESERVED", "RIGHTS"
-  ]);
-  const NON_SERIAL_PREFIXES = ["8Y974", "9E66", "5D11K", "LS24D", "63DC-", "CA03", "RUC", "20300", "210164"];
-
-  let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v9") || "[]");
-  let offlineQueue = JSON.parse(localStorage.getItem("unprg_offline_v9") || "[]");
-  let cloudRecords = [];
-  let isSyncing = false;
-  let mediaStream = null;
-  let videoTrack = null;
-  let torchEnabled = false;
-  let scanLoopActive = false;
-  let activeField = "serie";
-  let activeMode = "barcode";
-  let zxingReader = null;
-
-  window.onload = () => {
-    const facSel = document.getElementById("facultad");
-    Object.keys(UNPRG_AREAS).forEach(f => {
-      const o = document.createElement("option");
-      o.value = f; o.textContent = f;
-      facSel.appendChild(o);
-    });
-    updateAreas();
-    updateHelperChips();
-    renderLiveFeed();
-    updateOfflineUI();
-    syncCloud(false);
-
-    // SINCRONIZACIÓN AUTOMÁTICA EN TIEMPO REAL CADA 6 SEGUNDOS
-    setInterval(() => {
-      syncCloud(false);
-    }, 6000);
-  };
-
-  function updateAreas() {
-    const f = document.getElementById("facultad").value;
-    const dl = document.getElementById("areas-list");
-    dl.innerHTML = "";
-    (UNPRG_AREAS[f] || []).forEach(a => {
-      const o = document.createElement("option");
-      o.value = a;
-      dl.appendChild(o);
-    });
-  }
-
-  function sanitizeCode(raw) {
-    return String(raw || "")
-      .trim()
-      .toUpperCase()
-      .replace(/^\*+|\*+$/g, "")
-      .replace(/^(?:SERIAL\s*(?:NUMBER|NUMBRE|NO\.?)?|S\/N|SN|N[°º]\s*SERIE)[:\s.-]*/i, "")
-      .trim();
-  }
-
-  function onSerieInput() {
-    let clean = sanitizeCode(document.getElementById("serie").value);
-    if (clean.startsWith("OWUX")) {
-      clean = "0WUX" + clean.slice(4);
-      document.getElementById("serie").value = clean;
-    } else if (clean.startsWith("Y9-")) {
-      clean = "V9-" + clean.slice(3);
-      document.getElementById("serie").value = clean;
-    }
-
-    const autoBox = document.getElementById("alert-auto");
-    autoBox.style.display = "none";
-
-    for (const rule of SERIES_PATTERNS) {
-      if (rule.prefixes.some(pref => clean.startsWith(pref))) {
-        setEquipo(rule.equipo);
-        setMarca(rule.marca);
-        document.getElementById("modelo").value = rule.models[0];
-        autoBox.textContent = `✨ Autocompletado por Serie: ${rule.equipo} ${rule.marca} → ${rule.models[0]}`;
-        autoBox.style.display = "block";
-        break;
-      }
-    }
-    validateDuplicates();
-  }
-
-  function setEquipo(eq) {
-    document.getElementById("equipo").value = eq;
-    document.querySelectorAll("#equipo-chips .chip").forEach(c => {
-      c.classList.toggle("active", c.textContent === eq);
-    });
-    updateHelperChips();
-  }
-
-  function setMarca(m) {
-    document.getElementById("marca").value = m;
-    document.querySelectorAll("#marca-chips .chip").forEach(c => {
-      c.classList.toggle("active", c.textContent === m);
-    });
-    updateHelperChips();
-  }
-
-  function updateHelperChips() {
-    const eq = document.getElementById("equipo").value.trim().toUpperCase();
-    const modContainer = document.getElementById("modelo-chips");
-    modContainer.innerHTML = "";
-    const list = COMMON_MODELS[eq] || [];
-    list.forEach(mod => {
-      const span = document.createElement("span");
-      span.className = "chip chip-sub";
-      span.textContent = mod;
-      span.onclick = () => { document.getElementById("modelo").value = mod; };
-      modContainer.appendChild(span);
-    });
-  }
-
-  function validateDuplicates() {
-    const pat = sanitizeCode(document.getElementById("cod-patrimonial").value);
-    const ser = sanitizeCode(document.getElementById("serie").value);
-    const dupBox = document.getElementById("alert-dup");
-    const btnSave = document.getElementById("btn-save");
-    const skip = ["", "S/N", "SIN SERIE", "NO SE VISUALIZA", "EN MANTENIMIENTO"];
-    let msg = "";
-
-    if (!skip.includes(pat)) {
-      if (INITIAL_PATRIMONIALS.has(pat)) {
-        msg = `⛔ DUPLICADO: El Patrimonial "${pat}" ya existe en los 407 equipos iniciales.`;
-      }
-      const sHit = sessionRecords.find(r => r.codPatrimonial === pat);
-      if (sHit) msg = `⛔ DUPLICADO: "${pat}" ya fue registrado por ti en ${sHit.facultad} - ${sHit.area} (ID ${sHit.id}).`;
-      const cHit = cloudRecords.find(r => String(r.codPatrimonial).toUpperCase() === pat);
-      if (cHit) msg = `⛔ DUPLICADO: "${pat}" ya fue registrado en ${cHit.facultad} - ${cHit.area} (ID ${cHit.id}).`;
-    }
-
-    if (!msg && !skip.includes(ser)) {
-      const sSer = sessionRecords.find(r => r.serie === ser);
-      if (sSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya fue registrada por ti en ${sSer.facultad} - ${sSer.area}.`;
-      const cSer = cloudRecords.find(r => String(r.serie).toUpperCase() === ser);
-      if (cSer) msg = `⛔ DUPLICADO: La Serie "${ser}" ya fue registrada en ${cSer.facultad} - ${cSer.area} (ID ${cSer.id}).`;
-    }
-
-    if (msg) {
-      dupBox.textContent = msg;
-      dupBox.style.display = "block";
-      btnSave.disabled = true;
-      playBeep(220, 280);
-    } else {
-      dupBox.style.display = "none";
-      btnSave.disabled = false;
-    }
-  }
-
-  async function openCamera(field, mode) {
-    activeField = field;
-    activeMode = mode;
-    torchEnabled = false;
-    const torchBtn = document.getElementById("btn-torch");
-    torchBtn.textContent = "🔦 Linterna OFF";
-    torchBtn.classList.remove("on");
-
-    const snapBtn = document.getElementById("btn-snap-ocr");
-    const actionsDiv = document.getElementById("cam-actions");
-    const guideDiv = document.getElementById("cam-guide");
-    const lineDiv = document.getElementById("cam-line");
-    const videoWrap = document.getElementById("video-wrap");
-
-    if (mode === "photo") {
-      guideDiv.style.display = "none";
-      lineDiv.style.display = "none";
-      videoWrap.classList.remove("scan-border");
-      snapBtn.style.display = "flex";
-      actionsDiv.style.gridTemplateColumns = "1fr 1fr";
-      document.getElementById("cam-title").textContent =
-        `📸 FOTO COMPLETA → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE + DATOS'}`;
-      document.getElementById("cam-hint").textContent =
-        "Vista completa libre (sin cuadros). Toma la foto para extraer todos los datos.";
-    } else if (mode === "barcode") {
-      guideDiv.style.display = "block";
-      lineDiv.style.display = "block";
-      videoWrap.classList.add("scan-border");
-      snapBtn.style.display = "none";
-      actionsDiv.style.gridTemplateColumns = "1fr";
-      document.getElementById("cam-title").textContent =
-        `📊 SOLO BARRAS → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE'}`;
-      document.getElementById("cam-hint").textContent =
-        "Apunta únicamente al CÓDIGO DE BARRAS.";
-    } else {
-      guideDiv.style.display = "block";
-      lineDiv.style.display = "none";
-      videoWrap.classList.add("scan-border");
-      snapBtn.style.display = "none";
-      actionsDiv.style.gridTemplateColumns = "1fr";
-      document.getElementById("cam-title").textContent =
-        `📱 SOLO QR → ${field === 'patrimonial' ? 'PATRIMONIAL' : 'SERIE'}`;
-      document.getElementById("cam-hint").textContent =
-        "Apunta únicamente al CÓDIGO QR.";
-    }
-
-    document.getElementById("camera-modal").style.display = "flex";
-    const video = document.getElementById("cam-video");
-
-    try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "environment",
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
-        }
-      });
-      video.srcObject = mediaStream;
-      videoTrack = mediaStream.getVideoTracks()[0];
-      await video.play();
-
-      if (mode === "barcode" || mode === "qr") {
-        scanLoopActive = true;
-        const allowedFormats = mode === "barcode"
-          ? ["code_128", "code_39", "code_93", "codabar", "ean_13", "ean_8", "itf"]
-          : ["qr_code", "data_matrix", "aztec"];
-
-        let nativeDetector = null;
-        if ("BarcodeDetector" in window) {
-          try {
-            nativeDetector = new BarcodeDetector({ formats: allowedFormats });
-          } catch (e) {}
-        }
-
-        const hints = new Map();
-        if (window.ZXing) {
-          const zFormats = mode === "barcode"
-            ? [ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39, ZXing.BarcodeFormat.CODE_93, ZXing.BarcodeFormat.CODABAR, ZXing.BarcodeFormat.EAN_13]
-            : [ZXing.BarcodeFormat.QR_CODE, ZXing.BarcodeFormat.DATA_MATRIX];
-          hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, zFormats);
-          zxingReader = new ZXing.BrowserMultiFormatReader(hints);
-        }
-
-        const loop = async () => {
-          if (!scanLoopActive) return;
-          try {
-            if (nativeDetector && video.readyState === video.HAVE_ENOUGH_DATA) {
-              const barcodes = await nativeDetector.detect(video);
-              if (barcodes && barcodes.length > 0) {
-                handleDetectedValue(barcodes[0].rawValue);
-                return;
-              }
-            }
-            if (zxingReader && video.readyState === video.HAVE_ENOUGH_DATA) {
-              const canvas = document.getElementById("ocr-canvas");
-              canvas.width = video.videoWidth;
-              canvas.height = video.videoHeight;
-              canvas.getContext("2d").drawImage(video, 0, 0);
-              const lum = new ZXing.HTMLCanvasElementLuminanceSource(canvas);
-              const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
-              const res = zxingReader.decodeBitmap(bmp);
-              if (res && res.getText()) {
-                handleDetectedValue(res.getText());
-                return;
-              }
-            }
-          } catch (e) {}
-          if (scanLoopActive) requestAnimationFrame(loop);
-        };
-        requestAnimationFrame(loop);
-      }
-    } catch (err) {
-      alert("No se pudo acceder a la cámara. Revisa los permisos del navegador.");
-      closeCamera();
-    }
-  }
-
-  async function toggleTorch() {
-    if (!videoTrack) return;
-    const btn = document.getElementById("btn-torch");
-    try {
-      torchEnabled = !torchEnabled;
-      await videoTrack.applyConstraints({
-        advanced: [{ torch: torchEnabled }]
-      });
-      btn.textContent = torchEnabled ? "🔦 Linterna ON" : "🔦 Linterna OFF";
-      btn.classList.toggle("on", torchEnabled);
-    } catch (e) {
-      alert("Tu navegador no permite activar el flash desde la web.");
-      torchEnabled = false;
-    }
-  }
-
-  function handleDetectedValue(raw) {
-    const clean = sanitizeCode(raw);
-    if (!clean) return;
-    playBeep(980, 130);
-    if (navigator.vibrate) navigator.vibrate(120);
-
-    if (activeField === "patrimonial") {
-      document.getElementById("cod-patrimonial").value = clean;
-      validateDuplicates();
-    } else {
-      document.getElementById("serie").value = clean;
-      onSerieInput();
-    }
-    closeCamera();
-  }
-
-  function closeCamera() {
-    scanLoopActive = false;
-    torchEnabled = false;
-    document.getElementById("camera-modal").style.display = "none";
-    if (mediaStream) {
-      mediaStream.getTracks().forEach(t => t.stop());
-      mediaStream = null;
-      videoTrack = null;
-    }
-  }
-
-  function captureFrameForOCR() {
-    const video = document.getElementById("cam-video");
-    const canvas = document.getElementById("ocr-canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
-
-    playBeep(750, 90);
-    const target = activeField;
-    closeCamera();
-    runFullOCR(canvas, target);
-  }
-
-  async function runFullOCR(sourceCanvas, targetField) {
-    const ocrBox = document.getElementById("alert-ocr");
-    ocrBox.textContent = targetField === "serie"
-      ? "⏳ Analizando toda la imagen (extrayendo Serie, Equipo, Marca y Modelo)..."
-      : "⏳ Analizando toda la imagen (extrayendo Código Patrimonial UNPRG)...";
-    ocrBox.style.display = "block";
-
-    try {
-      let result = await extractAllFromPhoto(sourceCanvas, targetField);
-      if (!result.found) {
-        const rotated = rotateCanvas180(sourceCanvas);
-        const retry = await extractAllFromPhoto(rotated, targetField);
-        if (retry.found) result = retry;
-      }
-
-      if (targetField === "patrimonial") {
-        if (result.patrimonial) {
-          document.getElementById("cod-patrimonial").value = result.patrimonial;
-        }
-        if (result.equipo && !document.getElementById("equipo").value) {
-          setEquipo(result.equipo);
-        }
-        validateDuplicates();
-      } else if (targetField === "serie") {
-        if (result.serie) {
-          document.getElementById("serie").value = result.serie;
-          onSerieInput();
-        }
-        if (result.equipo) setEquipo(result.equipo);
-        if (result.marca) setMarca(result.marca);
-        if (result.modelo) document.getElementById("modelo").value = result.modelo;
-        validateDuplicates();
-      }
-
-      if (result.found) {
-        playBeep(950, 140);
-        ocrBox.textContent = `✅ Foto leída: ${result.summary}`;
-      } else {
-        ocrBox.textContent = targetField === "serie"
-          ? `⚠️ No se pudo leer texto claro en la foto. Acerca más la cámara o usa la 🔦 Linterna.`
-          : `⚠️ No se detectó el número patrimonial (XXXXX-XX). Acerca la cámara al sticker UNPRG.`;
-      }
-    } catch (e) {
-      ocrBox.textContent = "❌ Error al analizar la imagen.";
-    }
-  }
-
-  function isValidSerialCandidate(code) {
-    if (!code || code.length < 6 || code.length > 22) return false;
-    if (FORBIDDEN_SERIAL_WORDS.has(code)) return false;
-    if (!/\d/.test(code)) return false;
-    if (/^\d{4,6}-\d{2}$/.test(code)) return false;
-    if (NON_SERIAL_PREFIXES.some(bad => code.startsWith(bad))) return false;
-    return true;
-  }
-
-  async function extractAllFromPhoto(canvas, targetField) {
-    const res = await Tesseract.recognize(canvas, "eng+spa");
-    const rawText = res.data.text.toUpperCase();
-    const lines = rawText.split(/\n+/).map(l => l.trim()).filter(Boolean);
-
-    if (targetField === "patrimonial") {
-      const patMatch = rawText.match(/\b0?\d{4,5}\s*-\s*\d{2}\b/);
-      let equipo = "";
-      if (rawText.includes("ACUMULADOR") || rawText.includes("UPS")) equipo = "UPS";
-      else if (rawText.includes("MONITOR") || rawText.includes("PANTALLA")) equipo = "PANTALLA";
-      else if (rawText.includes("CPU") || rawText.includes("DESKTOP") || rawText.includes("COMPUTADORA")) equipo = "CPU";
-      else if (rawText.includes("IMPRESORA")) equipo = "IMPRESORA";
-      else if (rawText.includes("PROYECTOR")) equipo = "PROYECTOR";
-
-      if (patMatch) {
-        const cleanPat = patMatch[0].replace(/\s+/g, "");
-        return {
-          found: true,
-          patrimonial: cleanPat,
-          equipo,
-          summary: `Patrimonial: ${cleanPat}${equipo ? ` | Equipo: ${equipo}` : ""}`
-        };
-      }
-      return { found: false };
-    }
-
-    let serie = "";
-    let equipo = "";
-    let marca = "";
-    let modelo = "";
-
-    for (const line of lines) {
-      if (/(?:PRODUCT|MODEL|MTM|FRU|P\/N|VERSION|TYPE|RUC|DATE|FECHA)/i.test(line)) continue;
-      const labelMatch = line.match(/(?:SERIAL\s*(?:NUMBER|NUMBRE|NO\.?)?|S\/N|N[°º]\s*SERIE)\s*[:.]?\s*\*?([A-Z0-9-]{6,22})\*?/);
-      if (labelMatch && labelMatch[1]) {
-        const candidate = sanitizeCode(labelMatch[1]);
-        if (isValidSerialCandidate(candidate)) {
-          serie = candidate;
-          break;
-        }
-      }
-    }
-
-    if (!serie) {
-      const blockMatch = rawText.match(/(?:SERIAL\s*(?:NUMBER|NUMBRE|NO\.?)?|S\/N)\s*[:.]?\s*[\r\n\s]*\*?([A-Z0-9-]{6,22})\*?/);
-      if (blockMatch && blockMatch[1]) {
-        const candidate = sanitizeCode(blockMatch[1]);
-        if (isValidSerialCandidate(candidate)) serie = candidate;
-      }
-    }
-
-    if (!serie) {
-      const tokens = rawText.split(/[\s\n:*]+/);
-      for (const tk of tokens) {
-        const cleanTk = tk.replace(/[^A-Z0-9-]/g, "");
-        if (
-          isValidSerialCandidate(cleanTk) &&
-          SERIES_PATTERNS.some(p => p.prefixes.some(pr => cleanTk.startsWith(pr)))
-        ) {
-          serie = cleanTk;
-          break;
-        }
-      }
-    }
-
-    if (serie.startsWith("OWUX")) serie = "0WUX" + serie.slice(4);
-    if (serie.startsWith("Y9-")) serie = "V9-" + serie.slice(3);
-
-    if (serie) {
-      for (const rule of SERIES_PATTERNS) {
-        if (rule.prefixes.some(pref => serie.startsWith(pref))) {
-          equipo = rule.equipo;
-          marca = rule.marca;
-          modelo = rule.models[0];
-          break;
-        }
-      }
-    }
-
-    if (rawText.includes("LENOVO")) marca = "LENOVO";
-    else if (rawText.includes("SAMSUNG")) marca = "SAMSUNG";
-    else if (rawText.includes("EPSON")) marca = "EPSON";
-    else if (rawText.includes("FASE")) marca = "@FASE";
-    else if (rawText.includes("RICOH")) marca = "RICOH";
-    else if (rawText.includes("DELL")) marca = "DELL";
-    else if (rawText.includes("HP ") || rawText.includes("PRO SFF") || rawText.includes("ELITE SFF") || rawText.includes("PRODESK")) marca = "HP";
-
-    for (const mRule of LABEL_MODEL_RULES) {
-      if (mRule.keywords.some(kw => rawText.includes(kw))) {
-        equipo = mRule.equipo;
-        marca = mRule.marca;
-        modelo = mRule.modelo;
-        break;
-      }
-    }
-
-    if (!equipo) {
-      if (rawText.includes("MONITOR") || rawText.includes("DISPLAY")) equipo = "PANTALLA";
-      else if (rawText.includes("DESKTOP") || rawText.includes("COMPUTER")) equipo = "CPU";
-      else if (rawText.includes("UPS") || rawText.includes("ACUMULADOR")) equipo = "UPS";
-      else if (rawText.includes("PRINTER") || rawText.includes("IMPRESORA")) equipo = "IMPRESORA";
-      else if (rawText.includes("PROJECTOR") || rawText.includes("PROYECTOR")) equipo = "PROYECTOR";
-      else if (rawText.includes("KEYBOARD") || rawText.includes("TECLADO")) equipo = "TECLADO";
-    }
-
-    const found = Boolean(serie || equipo || marca || modelo);
-    const parts = [];
-    if (serie) parts.push(`Serie: ${serie}`);
-    if (equipo) parts.push(`Equipo: ${equipo}`);
-    if (marca) parts.push(`Marca: ${marca}`);
-    if (modelo) parts.push(`Modelo: ${modelo}`);
-
-    return { found, serie, equipo, marca, modelo, summary: parts.join(" | ") };
-  }
-
-  function rotateCanvas180(src) {
-    const c = document.createElement("canvas");
-    c.width = src.width; c.height = src.height;
-    const ctx = c.getContext("2d");
-    ctx.translate(c.width / 2, c.height / 2);
-    ctx.rotate(Math.PI);
-    ctx.drawImage(src, -c.width / 2, -c.height / 2);
-    return c;
-  }
-
-  // SINCRONIZACIÓN EN TIEMPO REAL CON EL EXCEL COMPARTIDO
-  async function syncCloud(manual) {
-    if (isSyncing) return;
-    isSyncing = true;
-    const status = document.getElementById("cloud-status");
-    if (manual) {
-      status.innerHTML = `<span class="live-dot"></span>Actualizando progreso en vivo...`;
-    }
-
-    try {
-      const r = await fetch(`${PERMANENT_SHEETS_URL}?t=${Date.now()}`);
-      const data = await r.json();
-      if (data.status === "ok" && Array.isArray(data.registros)) {
-        cloudRecords = data.registros;
-        const hora = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        status.innerHTML = `<span class="live-dot"></span>En Vivo: ${cloudRecords.length} nuevos compartidos`;
-        document.getElementById("last-sync-time").textContent = `Última sincronización en vivo: ${hora}`;
-        updateCorrelativeID();
-        renderLiveFeed();
-        validateDuplicates();
-      }
-    } catch (e) {
-      status.textContent = "⚠️ Sin conexión temporal (guardando local)";
-    } finally {
-      isSyncing = false;
-    }
-  }
-
-  async function saveEquipment() {
-    const rec = {
-      id: parseInt(document.getElementById("id-equipo").value, 10) || 408,
-      equipo: document.getElementById("equipo").value.trim().toUpperCase(),
-      codPatrimonial: sanitizeCode(document.getElementById("cod-patrimonial").value) || "S/N",
-      marca: document.getElementById("marca").value.trim().toUpperCase(),
-      modelo: document.getElementById("modelo").value.trim().toUpperCase(),
-      serie: sanitizeCode(document.getElementById("serie").value) || "S/N",
-      facultad: document.getElementById("facultad").value.trim().toUpperCase(),
-      area: document.getElementById("area").value.trim().toUpperCase()
-    };
-
-    if (!rec.equipo || !rec.area) {
-      alert("Falta completar el EQUIPO o el ÁREA.");
-      return;
-    }
-
-    sessionRecords.unshift(rec);
-    localStorage.setItem("unprg_session_v9", JSON.stringify(sessionRecords));
-    renderLiveFeed();
-
-    const status = document.getElementById("cloud-status");
-    status.innerHTML = `<span class="live-dot"></span>Enviando ID #${rec.id} al equipo...`;
-
-    try {
-      const res = await fetch(PERMANENT_SHEETS_URL, {
-        method: "POST",
-        body: JSON.stringify(rec)
-      });
-      const out = await res.json();
-      if (out.result === "duplicate") {
-        alert(`⛔ Otro compañero acaba de registrar ese mismo ${out.field}. Se actualizará la lista.`);
-        sessionRecords = sessionRecords.filter(x => x.id !== rec.id);
-        localStorage.setItem("unprg_session_v9", JSON.stringify(sessionRecords));
-      } else {
-        cloudRecords.push(rec);
-      }
-      await syncCloud(false);
-    } catch (e) {
-      offlineQueue.push(rec);
-      localStorage.setItem("unprg_offline_v9", JSON.stringify(offlineQueue));
-      updateOfflineUI();
-      status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
-    }
-
-    document.getElementById("cod-patrimonial").value = "";
-    document.getElementById("serie").value = "";
-    document.getElementById("equipo").value = "";
-    document.getElementById("marca").value = "";
-    document.getElementById("modelo").value = "";
-    document.getElementById("alert-auto").style.display = "none";
-    document.getElementById("alert-ocr").style.display = "none";
-    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-    updateHelperChips();
-
-    if (!document.getElementById("lock-loc").checked) {
-      document.getElementById("area").value = "";
-    }
-    updateCorrelativeID();
-    renderLiveFeed();
-    playBeep(1150, 110);
-  }
-
-  async function flushOffline() {
-    if (offlineQueue.length === 0) return;
-    const pending = [];
-    for (const item of offlineQueue) {
-      try {
-        await fetch(PERMANENT_SHEETS_URL, { method: "POST", body: JSON.stringify(item) });
-      } catch (e) {
-        pending.push(item);
-      }
-    }
-    offlineQueue = pending;
-    localStorage.setItem("unprg_offline_v9", JSON.stringify(offlineQueue));
-    updateOfflineUI();
-    await syncCloud(true);
-  }
-
-  function updateOfflineUI() {
-    document.getElementById("offline-num").textContent = offlineQueue.length;
-    document.getElementById("btn-offline").style.display = offlineQueue.length > 0 ? "flex" : "none";
-  }
-
-  function updateCorrelativeID() {
-    let maxId = 407;
-    sessionRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
-    cloudRecords.forEach(r => { if (Number(r.id) > maxId) maxId = Number(r.id); });
-    const next = maxId + 1;
-    document.getElementById("id-equipo").value = next;
-    document.getElementById("id-display").textContent = next;
-    document.getElementById("badge-total").textContent = `${maxId} total`;
-    document.getElementById("stat-total-global").textContent = maxId;
-  }
-
-  // COMBINA REGISTROS DE LA NUBE (COMPAÑEROS) + LOCALES (TUYOS) SIN DUPLICAR
-  function getMergedLiveRecords() {
-    const myKeys = new Set(
-      sessionRecords.map(r => `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`)
-    );
-
-    const map = new Map();
-    cloudRecords.forEach(r => {
-      const key = `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`;
-      map.set(key, {
-        ...r,
-        isMine: myKeys.has(key)
-      });
-    });
-
-    sessionRecords.forEach(r => {
-      const key = `${r.id}|${String(r.codPatrimonial).toUpperCase()}|${String(r.serie).toUpperCase()}`;
-      if (!map.has(key)) {
-        map.set(key, { ...r, isMine: true });
-      }
-    });
-
-    return Array.from(map.values()).sort((a, b) => Number(b.id) - Number(a.id));
-  }
-
-  function renderLiveFeed() {
-    const merged = getMergedLiveRecords();
-    const query = (document.getElementById("search-live").value || "").trim().toUpperCase();
-
-    document.getElementById("stat-cloud-new").textContent = merged.length;
-    document.getElementById("stat-my-count").textContent = sessionRecords.length;
-
-    const filtered = query
-      ? merged.filter(r =>
-          String(r.id).includes(query) ||
-          String(r.equipo).toUpperCase().includes(query) ||
-          String(r.marca).toUpperCase().includes(query) ||
-          String(r.modelo).toUpperCase().includes(query) ||
-          String(r.codPatrimonial).toUpperCase().includes(query) ||
-          String(r.serie).toUpperCase().includes(query) ||
-          String(r.facultad).toUpperCase().includes(query) ||
-          String(r.area).toUpperCase().includes(query)
-        )
-      : merged;
-
-    const rows = filtered.slice(0, 35);
-    if (rows.length === 0) {
-      document.getElementById("tbody-recent").innerHTML =
-        `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:14px;">No hay registros que coincidan con la búsqueda.</td></tr>`;
-      return;
-    }
-
-    document.getElementById("tbody-recent").innerHTML = rows.map(r => `
-      <tr>
-        <td><b>${r.id}</b></td>
-        <td>${r.isMine ? '<span class="tag-me">📱 Tú</span>' : '<span class="tag-team">☁️ Equipo</span>'}</td>
-        <td><b>${r.equipo || ""}</b><br><span style="color:var(--muted); font-size:0.75rem;">${r.marca || ""} ${r.modelo || ""}</span></td>
-        <td>${r.codPatrimonial || "S/N"}</td>
-        <td>${r.serie || "S/N"}</td>
-        <td><b>${r.facultad || ""}</b><br><span style="color:#bae6fd; font-size:0.75rem;">${r.area || ""}</span></td>
-      </tr>
-    `).join("");
-  }
-
-  function downloadCSV() {
-    const merged = getMergedLiveRecords();
-    if (merged.length === 0) return alert("No hay registros nuevos aún.");
-    const head = ["ID", "EQUIPO", "COD PATRIMONIAL", "MARCA", "MODELO", "SERIE", "FACULTAD", "AREA", "ORIGEN"];
-    const lines = merged.map(r => [
-      r.id, r.equipo, r.codPatrimonial, r.marca, r.modelo, r.serie, r.facultad, r.area,
-      r.isMine ? "MI CELULAR" : "EQUIPO COMPARTIDO"
-    ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
-    const blob = new Blob(["\uFEFF" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `inventario_unprg_equipo_${new Date().toISOString().slice(0,10)}.csv`;
-    a.click();
-  }
-
-  function playBeep(freq, ms) {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      osc.frequency.value = freq;
-      osc.connect(ctx.destination);
-      osc.start();
-      setTimeout(() => { osc.stop(); ctx.close(); }, ms);
-    } catch (e) {}
-  }
-</script>
+  <script src="app.js"></script>
 </body>
 </html>
