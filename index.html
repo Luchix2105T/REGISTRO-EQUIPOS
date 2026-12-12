@@ -4,13 +4,78 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventario Patrimonial TI - UNPRG</title>
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      color: #f8fafc;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+    .modal-card h3 {
+      margin: 0 0 10px 0;
+      font-size: 1.1rem;
+      color: #38bdf8;
+    }
+    .modal-card label {
+      display: block;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-top: 8px;
+      margin-bottom: 3px;
+    }
+    .modal-card input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.9rem;
+    }
+    .toast-saved-card {
+      background: #064e3b;
+      border: 2px solid #10b981;
+      border-radius: 16px;
+      padding: 22px 20px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      color: #ecfdf5;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
+    }
+    .btn-edit-row {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
 
-  <!-- PANTALLA DE INICIO DE SESIÓN (SIN PISTAS DE CONTRASEÑA) -->
+  <!-- PANTALLA DE INICIO DE SESIÓN -->
   <div id="login-screen">
     <div class="login-box">
       <h2>🔐 ACCESO INVENTARIO TI</h2>
@@ -90,7 +155,7 @@
       </div>
     </div>
 
-    <!-- 2. BLOQUE CÓDIGO PATRIMONIAL (ESTRICTA MÁSCARA 5 DÍGITOS - 2 DÍGITOS O SIN CODIGO) -->
+    <!-- 2. BLOQUE CÓDIGO PATRIMONIAL -->
     <div class="field-block">
       <div class="block-header">
         <span>🏷️ 2. Código Patrimonial (5 dígitos - 2 dígitos) *</span>
@@ -123,7 +188,7 @@
       </div>
     </div>
 
-    <!-- 3. BLOQUE NÚMERO DE SERIE + AUTOCOMPLETADO INTELIGENTE Y LONGITUD ESTIMADA -->
+    <!-- 3. BLOQUE NÚMERO DE SERIE -->
     <div class="field-block">
       <div class="block-header">
         <span>🔍 3. Número de Serie *</span>
@@ -160,7 +225,7 @@
     <div id="alert-auto" class="alert alert-ok"></div>
     <div id="alert-ocr" class="alert alert-info"></div>
 
-    <!-- 4. DATOS DEL EQUIPO (TODOS OBLIGATORIOS) -->
+    <!-- 4. DATOS DEL EQUIPO -->
     <div class="card">
       <div class="block-header">
         <span>💻 4. Datos del Equipo (Todos obligatorios)</span>
@@ -203,10 +268,10 @@
       </button>
     </div>
 
-    <!-- 5. PROGRESO EN TIEMPO REAL DE TODO EL EQUIPO -->
+    <!-- 5. PROGRESO EN TIEMPO REAL COMPLETO + EDICIÓN -->
     <div class="card">
       <div class="block-header">
-        <span>🌐 Progreso en Tiempo Real</span>
+        <span>🌐 Avance Completo en Tiempo Real</span>
         <div class="table-actions">
           <button type="button" class="btn btn-sm" onclick="syncCloud(true)">🔄 Actualizar</button>
           <button type="button" class="btn btn-sm" onclick="downloadCSV()">⬇️ CSV</button>
@@ -236,11 +301,16 @@
         type="text"
         id="search-live"
         class="search-input"
-        placeholder="🔎 Buscar (Patrimonial, Serie, Equipo, Facultad, Área o Registrador)..."
+        placeholder="🔎 Buscar en todos los registros (ID, Patrimonial, Serie, Equipo, Facultad, Área o Registrador)..."
         oninput="renderLiveFeed()"
       />
 
-      <div class="table-responsive">
+      <div style="font-size:0.76rem; color:#94a3b8; margin-bottom:6px; display:flex; justify-content:space-between;">
+        <span id="visible-rows-info">Mostrando 0 de 0 registros</span>
+        <span>Desliza para ver todo el avance ↓</span>
+      </div>
+
+      <div class="table-responsive" style="max-height: 460px; overflow-y: auto;">
         <table>
           <thead>
             <tr>
@@ -250,6 +320,7 @@
               <th>Patrimonial</th>
               <th>Serie</th>
               <th>Facultad - Área</th>
+              <th>Acción</th>
             </tr>
           </thead>
           <tbody id="tbody-recent"></tbody>
@@ -258,6 +329,67 @@
       <div class="table-footer">
         <span>🔴 Filas en rojo = Código Patrimonial repetido con distinta serie</span>
         <span id="last-sync-time">Sincronización en vivo cada 6s</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VENTANA EMERGENTE DE CONFIRMACIÓN DE REGISTRO GUARDADO -->
+  <div id="saved-modal" class="modal-overlay" onclick="closeSavedModal()">
+    <div class="toast-saved-card" onclick="event.stopPropagation()">
+      <div style="font-size:2.4rem; margin-bottom:6px;">✅</div>
+      <h3 style="margin:0 0 8px 0; color:#34d399; font-size:1.25rem;">¡REGISTRO GUARDADO!</h3>
+      <p id="saved-modal-detail" style="font-size:0.9rem; line-height:1.45; margin:0 0 14px 0; color:#d1fae5;"></p>
+      <button type="button" class="btn btn-green" style="width:100%;" onclick="closeSavedModal()">
+        👍 CONTINUAR REGISTRANDO
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL DE EDICIÓN DE REGISTRO EXISTENTE -->
+  <div id="edit-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h3>✏️ Editar Registro ID #<span id="edit-id-label"></span></h3>
+      <input type="hidden" id="edit-id" />
+
+      <div class="grid-2">
+        <div>
+          <label for="edit-facultad">FACULTAD / OFICINA *</label>
+          <input type="text" id="edit-facultad" list="facultades-list" />
+        </div>
+        <div>
+          <label for="edit-area">ÁREA / AMBIENTE *</label>
+          <input type="text" id="edit-area" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="edit-patrimonial">CÓDIGO PATRIMONIAL *</label>
+          <input type="text" id="edit-patrimonial" maxlength="10" placeholder="00000-00 o SIN CODIGO" />
+        </div>
+        <div>
+          <label for="edit-serie">NÚMERO DE SERIE *</label>
+          <input type="text" id="edit-serie" />
+        </div>
+      </div>
+
+      <label for="edit-equipo">TIPO DE EQUIPO *</label>
+      <input type="text" id="edit-equipo" />
+
+      <div class="grid-2">
+        <div>
+          <label for="edit-marca">MARCA *</label>
+          <input type="text" id="edit-marca" />
+        </div>
+        <div>
+          <label for="edit-modelo">MODELO *</label>
+          <input type="text" id="edit-modelo" />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:16px;">
+        <button type="button" class="btn btn-red" onclick="closeEditModal()">✖ Cancelar</button>
+        <button type="button" id="btn-save-edit" class="btn btn-green" onclick="submitEditRecord()">💾 Guardar Cambios</button>
       </div>
     </div>
   </div>
@@ -333,6 +465,6 @@
       }
     }
   </script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
