@@ -1,6 +1,5 @@
 const PERMANENT_SHEETS_URL = "https://script.google.com/macros/s/AKfycbz1xYqVB_M7kufxGUmafP2xLyrpOvoa6U1Gc9wDH0S2oVmZQhOyzyOCD71oQNLmRb6t/exec";
 
-// USUARIOS AUTORIZADOS (VALIDACIÓN CONFIDENCIAL SIN REVELAR FORMATO EN PANTALLA)
 const AUTHORIZED_USERS = {
   "LUIS": "LUIS@",
   "DAMIAN": "DAMIAN@",
@@ -8,12 +7,10 @@ const AUTHORIZED_USERS = {
   "FERNANDO": "FERNANDO@"
 };
 
-// VALORES QUE SIGNIFICAN "NO TIENE CÓDIGO / NO TIENE SERIE" (NUNCA DISPARAN DUPLICADOS)
 const EMPTY_CODE_TOKENS = new Set([
   "", "S/N", "SIN SERIE", "SIN CODIGO", "SIN CÓDIGO", "NO SE VISUALIZA", "EN MANTENIMIENTO"
 ]);
 
-// DIRECTORIO COMPLETO UNPRG (FACULTADES + OFICINAS + ÁREAS INVENTARIADAS)
 const BASE_UNPRG_DIRECTORY = {
   "FIZ": ["SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL", "GESTION ACADEMICA", "ADMINISTRACION Y CONTABILIDAD", "DECANATO", "SECRETARIA DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACION", "UNIDAD DE POSTGRADO", "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL", "SALA DE SUSTENTACION", "SALA DE SESIONES", "LAB DE PRODUCTOS CARNICOS", "LAB DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL", "LABORATORIO DE NUTRICION", "LABORATORIO DE LECHERIA Y PRODUCTOS LACTEOS", "AULA 04", "AULA 05", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "INVESTIGACION PECUARIA"],
   "FCCBB": ["LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LAB DE MICROBIOLOGIA A", "LAB DE MICROBIOLOGIA B", "LAB DE MICROBIOLOGIA C", "LAB DE MICROBIOLOGIA D", "LAB DE MICROBIOLOGIA E", "LABORATORIO ECOLOGIA", "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS", "LABORATORIO DE PARASITOLOGIA", "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO", "SALA COMPUTO", "SOPORTE TECNICO", "MUSEO", "OFICINA ADMINISTRATIVA", "AMBIENTE DOCENTE 08", "AMBIENTE DOCENTE 09", "AMBIENTE DOCENTE 10", "AMBIENTE DOCENTE 11", "AMBIENTE DOCENTE 12", "AMBIENTE DOCENTE 14", "AMBIENTE DOCENTE 15", "OFICINA DOCENTE 16", "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "DEPARTAMENTOS ACADEMICOS / PROYECCION SOCIAL", "CONTABILIDAD"],
@@ -91,6 +88,7 @@ const COMMON_MODELS = {
   "PANTALLA INTERACTIVA": ["SMART BOARD", "SAMSUNG FLIP", "VIEWSONIC VIEWBOARD"]
 };
 
+// BASE INICIAL DE LOS 407 CÓDIGOS PATRIMONIALES ANTERIORES
 const INITIAL_PATRIMONIALS = new Set([
   "01862-25","07649-25","02450-25","01688-25","07546-25","02095-25","05903-25","01161-24","01601-24","00155-25","07593-25",
   "05928-25","01214-24","01544-24","07585-25","05858-25","00538-25","78095-18","78661-18","07580-25","78662-18","63246-12",
@@ -126,7 +124,6 @@ const INITIAL_PATRIMONIALS = new Set([
   "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
 ]);
 
-// PATRONES DE PREFIJOS REALES + LONGITUD ESTIMADA DE SERIE SEGÚN MODELO
 const SERIES_PATTERNS = [
   { prefixes: ["0WUX", "OWUX"], suggestPrefixes: ["0WUXHNAY601"], expectedLen: "14-15 caracteres", equipo: "MONITOR", marca: "SAMSUNG", models: ["S24D400GAL"] },
   { prefixes: ["3CM"], suggestPrefixes: ["3CM333", "3CM324", "3CM042"], expectedLen: "10 caracteres", equipo: "MONITOR", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
@@ -152,7 +149,6 @@ const SERIES_PATTERNS = [
   { prefixes: ["QTUF"], suggestPrefixes: ["QTUF45"], expectedLen: "10 caracteres", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
 ];
 
-// LONGITUD ESTIMADA DE SERIE SEGÚN MODELO SELECCIONADO
 const MODEL_SERIAL_LENGTHS = {
   "HP PRODESK 600 G4 SFF": "10 caracteres (ej. MXL8351R4S)",
   "HP PRO SFF 400 G9": "10 caracteres (ej. 4CE526D...)",
@@ -229,12 +225,12 @@ let scanLoopActive = false;
 let activeField = "serie";
 let activeMode = "barcode";
 let zxingReader = null;
+let savedModalTimer = null;
 
 function selectLoginUser(name, el) {
   pickUser(name, el);
 }
 
-// INICIO DE SESIÓN SIN REVELAR FORMATO NI PISTAS DE CONTRASEÑA
 function doLogin() {
   const rawUser = document.getElementById("login-user").value || "";
   const rawPass = document.getElementById("login-pass").value || "";
@@ -284,7 +280,7 @@ function logoutUser() {
 window.onload = () => {
   const statusEl = document.getElementById("script-status");
   if (statusEl) {
-    statusEl.textContent = "✅ Sistema listo (v13)";
+    statusEl.textContent = "✅ Sistema listo (v14)";
   }
 
   if (currentUser && AUTHORIZED_USERS[currentUser]) {
@@ -339,7 +335,6 @@ function sanitizeCode(raw) {
     .trim();
 }
 
-// BOTÓN RÁPIDO "SIN CODIGO" PARA PATRIMONIAL
 function setSinCodigoPat() {
   const inp = document.getElementById("cod-patrimonial");
   inp.value = "SIN CODIGO";
@@ -347,7 +342,6 @@ function setSinCodigoPat() {
   playBeep(880, 80);
 }
 
-// BOTÓN RÁPIDO "SIN SERIE" PARA SERIE
 function setSinSerie() {
   const inp = document.getElementById("serie");
   inp.value = "SIN SERIE";
@@ -356,26 +350,22 @@ function setSinSerie() {
   playBeep(880, 80);
 }
 
-// MÁSCARA ESTRICTA DE CÓDIGO PATRIMONIAL: SOLO 5 DÍGITOS - 2 DÍGITOS (O "SIN CODIGO")
 function onPatrimonialInput() {
   const inp = document.getElementById("cod-patrimonial");
   let raw = String(inp.value || "").toUpperCase();
 
-  // Permite escribir o pegar "SIN CODIGO"
   if (raw === "SIN CODIGO" || raw === "SIN CÓDIGO") {
     inp.value = "SIN CODIGO";
     validateCodes();
     return;
   }
 
-  // Si empieza escribiendo letras de "SIN...", deja completar hacia SIN CODIGO
   if (/^S(I(N(\s*(C(O(D(I(G(O)?)?)?)?)?)?)?)?)?$/.test(raw)) {
     inp.value = raw;
     validateCodes();
     return;
   }
 
-  // Extrae únicamente dígitos y da formato estricto 5 dígitos - 2 dígitos
   const digits = raw.replace(/\D/g, "").slice(0, 7);
   if (digits.length <= 5) {
     inp.value = digits;
@@ -401,7 +391,6 @@ function updateSerieLengthHint() {
     return;
   }
 
-  // Busca longitud promedio aprendida de los registros reales de ese mismo modelo
   if (mod) {
     const sameModelSeries = getMergedLiveRecords()
       .filter(r => String(r.modelo || "").toUpperCase() === mod && !EMPTY_CODE_TOKENS.has(String(r.serie || "").toUpperCase()))
@@ -432,7 +421,6 @@ function onSerieInput() {
   prefixContainer.innerHTML = "";
   const hintEl = document.getElementById("serie-length-hint");
 
-  // Sugerencias de prefijos largos (ej. MXL8351 -> HP PRODESK 600 G4 SFF) desde reglas y desde los datos registrados
   if (!EMPTY_CODE_TOKENS.has(clean) && clean.length >= 2 && clean.length <= 8) {
     const suggestions = new Map();
 
@@ -444,7 +432,6 @@ function onSerieInput() {
       });
     });
 
-    // Aprende prefijos comunes de 6 y 7 caracteres de los registros reales guardados (ej. MXL8351)
     const allLive = getMergedLiveRecords();
     allLive.forEach(r => {
       const s = String(r.serie || "").toUpperCase();
@@ -494,7 +481,6 @@ function onSerieInput() {
         autoBox.style.display = "block";
       }
     } else if (clean.length >= 4) {
-      // Busca coincidencia por los primeros 7, 6, 5 o 4 caracteres en registros existentes (ej. MXL8351...)
       const allLive = getMergedLiveRecords();
       let similar = null;
       for (let len = Math.min(7, clean.length); len >= 4; len--) {
@@ -559,6 +545,7 @@ function updateHelperChips() {
   updateSerieLengthHint();
 }
 
+// VALIDACIÓN CON AVISO DETALLADO DE LA DATA ANTERIOR Y ACTUAL
 function validateCodes() {
   const pat = sanitizeCode(document.getElementById("cod-patrimonial").value);
   const ser = sanitizeCode(document.getElementById("serie").value);
@@ -570,20 +557,19 @@ function validateCodes() {
   let warnPatMsg = "";
   const allRecords = getMergedLiveRecords();
 
-  // 1. Validar formato de patrimonial (solo 5 dígitos - 2 dígitos o SIN CODIGO)
   if (pat && !isValidPatrimonialFormat(pat)) {
     warnPatMsg = "⚠️ Formato Patrimonial: debe tener 5 dígitos, guion y 2 dígitos (ej. 77797-18) o presionar SIN CODIGO.";
   }
 
-  // 2. Validar duplicado de SERIE (ignora SIN SERIE / S/N)
+  // Coincidencia de SERIE con detalle completo de la data previa
   if (!EMPTY_CODE_TOKENS.has(ser)) {
     const serHit = allRecords.find(r => String(r.serie || "").trim().toUpperCase() === ser);
     if (serHit) {
-      blockMsg = `⛔ SERIE DUPLICADA: La Serie "${ser}" ya fue registrada en ${serHit.facultad} - ${serHit.area} (ID #${serHit.id}).`;
+      blockMsg = `⛔ CÓDIGO DE SERIE SE REPITE CON DATA ANTERIOR: La Serie "${ser}" ya pertenece a ID #${serHit.id} → ${serHit.equipo} ${serHit.marca || ""} ${serHit.modelo || ""} | Pat: ${serHit.codPatrimonial} | Ubicación: ${serHit.facultad} - ${serHit.area} (Registró: ${serHit.registrador || "EQUIPO"}).`;
     }
   }
 
-  // 3. Validar duplicado de PATRIMONIAL (ignora SIN CODIGO / S/N; permite guardar si tiene distinta serie o SIN SERIE)
+  // Coincidencia de CÓDIGO PATRIMONIAL con detalle completo de la data anterior
   if (!blockMsg && !EMPTY_CODE_TOKENS.has(pat) && isValidPatrimonialFormat(pat)) {
     const inInitial = INITIAL_PATRIMONIALS.has(pat);
     const patHits = allRecords.filter(r => String(r.codPatrimonial || "").trim().toUpperCase() === pat);
@@ -591,12 +577,12 @@ function validateCodes() {
     if (patHits.length > 0) {
       const lastHit = patHits[0];
       if (!EMPTY_CODE_TOKENS.has(ser) && String(lastHit.serie || "").trim().toUpperCase() === ser) {
-        blockMsg = `⛔ REGISTRO IDÉNTICO: El Patrimonial "${pat}" con Serie "${ser}" ya existe (ID #${lastHit.id}).`;
+        blockMsg = `⛔ CÓDIGO SE REPITE IDÉNTICO CON DATA ANTERIOR: Patrimonial "${pat}" y Serie "${ser}" ya registrados en ID #${lastHit.id} (${lastHit.equipo} ${lastHit.modelo} en ${lastHit.facultad} - ${lastHit.area}).`;
       } else {
-        warnPatMsg = `⚠️ PATRIMONIAL REPETIDO (${pat}): Ya existe en ${lastHit.facultad} - ${lastHit.area} (Serie: ${lastHit.serie}). Se permite guardar y se marcará en ROJO para revisión.`;
+        warnPatMsg = `⚠️ AVISO — CÓDIGO PATRIMONIAL SE REPITE CON DATA ANTERIOR (${pat}): Ya existe en ID #${lastHit.id} → ${lastHit.equipo} ${lastHit.marca || ""} ${lastHit.modelo || ""} | Serie anterior: "${lastHit.serie}" | Ubicación: ${lastHit.facultad} - ${lastHit.area} (Registró: ${lastHit.registrador || "EQUIPO"}). Si es otro equipo físico, puedes guardarlo y quedará marcado en ROJO.`;
       }
     } else if (inInitial) {
-      warnPatMsg = `⚠️ PATRIMONIAL EN BASE INICIAL (${pat}): Figura en los 407 equipos previos. Se permite guardar y quedará marcado en ROJO.`;
+      warnPatMsg = `⚠️ AVISO — CÓDIGO PATRIMONIAL SE REPITE CON DATA BASE ANTERIOR (${pat}): Este código ya figura en el inventario inicial de 407 equipos previos de la UNPRG. Verifica la serie; puedes guardarlo y quedará marcado en ROJO.`;
     }
   }
 
@@ -615,6 +601,106 @@ function validateCodes() {
     } else {
       patWarnBox.style.display = "none";
     }
+  }
+}
+
+function showSavedModal(rec) {
+  const modal = document.getElementById("saved-modal");
+  const detail = document.getElementById("saved-modal-detail");
+  if (!modal || !detail) return;
+  detail.innerHTML = `
+    <b>ID #${rec.id}</b> — <b>${rec.equipo}</b> (${rec.marca} ${rec.modelo})<br>
+    Patrimonial: <b>${rec.codPatrimonial}</b> | Serie: <b>${rec.serie}</b><br>
+    Ubicación: <b>${rec.facultad} - ${rec.area}</b>
+  `;
+  modal.style.display = "flex";
+  if (savedModalTimer) clearTimeout(savedModalTimer);
+  savedModalTimer = setTimeout(() => {
+    closeSavedModal();
+  }, 2400);
+}
+
+function closeSavedModal() {
+  const modal = document.getElementById("saved-modal");
+  if (modal) modal.style.display = "none";
+}
+
+// ABRIR MODAL DE EDICIÓN PARA UN REGISTRO EXISTENTE
+function openEditModal(id) {
+  const rec = getMergedLiveRecords().find(r => Number(r.id) === Number(id));
+  if (!rec) {
+    alert("No se encontró el registro seleccionado.");
+    return;
+  }
+  document.getElementById("edit-id").value = rec.id;
+  document.getElementById("edit-id-label").textContent = rec.id;
+  document.getElementById("edit-facultad").value = rec.facultad || "";
+  document.getElementById("edit-area").value = rec.area || "";
+  document.getElementById("edit-patrimonial").value = rec.codPatrimonial || "";
+  document.getElementById("edit-serie").value = rec.serie || "";
+  document.getElementById("edit-equipo").value = rec.equipo || "";
+  document.getElementById("edit-marca").value = rec.marca || "";
+  document.getElementById("edit-modelo").value = rec.modelo || "";
+  document.getElementById("edit-modal").style.display = "flex";
+}
+
+function closeEditModal() {
+  document.getElementById("edit-modal").style.display = "none";
+}
+
+async function submitEditRecord() {
+  const id = Number(document.getElementById("edit-id").value);
+  const rawPat = sanitizeCode(document.getElementById("edit-patrimonial").value);
+  const updated = {
+    action: "edit",
+    id: id,
+    facultad: document.getElementById("edit-facultad").value.trim().toUpperCase(),
+    area: document.getElementById("edit-area").value.trim().toUpperCase(),
+    codPatrimonial: rawPat === "SIN CÓDIGO" ? "SIN CODIGO" : rawPat,
+    serie: sanitizeCode(document.getElementById("edit-serie").value),
+    equipo: document.getElementById("edit-equipo").value.trim().toUpperCase(),
+    marca: document.getElementById("edit-marca").value.trim().toUpperCase(),
+    modelo: document.getElementById("edit-modelo").value.trim().toUpperCase(),
+    registrador: currentUser || "EQUIPO"
+  };
+
+  if (!updated.facultad || !updated.area || !updated.codPatrimonial || !updated.serie || !updated.equipo || !updated.marca || !updated.modelo) {
+    alert("⛔ Todos los campos son obligatorios al editar.");
+    return;
+  }
+
+  if (!isValidPatrimonialFormat(updated.codPatrimonial)) {
+    alert("⛔ El Código Patrimonial debe tener 5 dígitos - 2 dígitos (ej. 77797-18) o ser SIN CODIGO.");
+    return;
+  }
+
+  const btn = document.getElementById("btn-save-edit");
+  btn.disabled = true;
+  btn.textContent = "⏳ Guardando cambios...";
+
+  try {
+    const res = await fetch(PERMANENT_SHEETS_URL, {
+      method: "POST",
+      body: JSON.stringify(updated)
+    });
+    const out = await res.json();
+    if (out.result === "not_found") {
+      alert("⚠️ No se encontró ese ID en Excel para editar.");
+    } else {
+      // Actualiza memoria local de inmediato
+      cloudRecords = cloudRecords.map(r => Number(r.id) === id ? { ...r, ...updated } : r);
+      sessionRecords = sessionRecords.map(r => Number(r.id) === id ? { ...r, ...updated } : r);
+      localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
+      closeEditModal();
+      renderLiveFeed();
+      playBeep(1100, 120);
+      await syncCloud(false);
+    }
+  } catch (e) {
+    alert("❌ Error de conexión al guardar la edición. Intenta nuevamente con señal.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "💾 Guardar Cambios";
   }
 }
 
@@ -938,7 +1024,6 @@ async function extractAllFromPhoto(canvas, targetField) {
       .replace(/[IL|]/g, "1")
       .replace(/\bS(?=\d{4}[-–—.·•\s])/g, "5");
 
-    // Solo extrae patrón estricto 5 dígitos - 2 dígitos
     const patMatch = normalizedForDigits.match(/\b\d{5}\s*[-–—.·•]\s*\d{2}\b/);
     let equipo = "";
     let facultad = "";
@@ -1068,14 +1153,12 @@ async function syncCloud(manual) {
     const r = await fetch(`${PERMANENT_SHEETS_URL}?t=${Date.now()}`);
     const data = await r.json();
     if (data.status === "ok" && Array.isArray(data.registros)) {
-      // Filtra cualquier fila vacía que pudiera venir en el arreglo
       cloudRecords = data.registros.filter(rec =>
         (rec.equipo && String(rec.equipo).trim() !== "") ||
         (rec.serie && String(rec.serie).trim() !== "")
       );
       hasInitialCloudSync = true;
 
-      // Si se borró una fila de prueba directamente en Excel, la limpia de sessionRecords local para no inflar el contador
       if (offlineQueue.length === 0 && sessionRecords.length > 0) {
         const cloudIds = new Set(cloudRecords.map(x => Number(x.id)));
         const cloudSeries = new Set(
@@ -1128,7 +1211,6 @@ async function saveEquipment() {
     registrador: currentUser
   };
 
-  // TODOS LOS CAMPOS SON OBLIGATORIOS
   const missing = [];
   if (!rec.facultad) missing.push("FACULTAD / OFICINA");
   if (!rec.area) missing.push("ÁREA / AMBIENTE");
@@ -1143,47 +1225,24 @@ async function saveEquipment() {
     return;
   }
 
-  // Validación estricta de 5 dígitos - 2 dígitos (o SIN CODIGO)
   if (!isValidPatrimonialFormat(rec.codPatrimonial)) {
     alert("⛔ El Código Patrimonial debe tener exactamente 5 dígitos, guion y 2 dígitos (ej. 77797-18) o usar el botón SIN CODIGO.");
     document.getElementById("cod-patrimonial").focus();
     return;
   }
 
+  const btnSave = document.getElementById("btn-save");
+  btnSave.disabled = true;
+  btnSave.textContent = "⏳ GUARDANDO...";
+
   learnLocation(rec.facultad, rec.area);
 
+  // Optimistic UI: guarda al instante en memoria, muestra ventana emergente y limpia campos sin hacer esperar al usuario
   sessionRecords.unshift(rec);
   localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
   renderLiveFeed();
-
-  const status = document.getElementById("cloud-status");
-  status.innerHTML = `<span class="live-dot"></span>Enviando ID #${rec.id} (${currentUser})...`;
-
-  try {
-    const res = await fetch(PERMANENT_SHEETS_URL, {
-      method: "POST",
-      body: JSON.stringify(rec)
-    });
-    const out = await res.json();
-    if (out.result === "duplicate_serie") {
-      alert(`⛔ Otro compañero acaba de registrar esa misma Serie.`);
-      sessionRecords = sessionRecords.filter(x => x.id !== rec.id);
-      localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
-    } else {
-      if (out.id) {
-        rec.id = Number(out.id);
-        sessionRecords[0].id = rec.id;
-        localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
-      }
-      cloudRecords.push(rec);
-    }
-    await syncCloud(false);
-  } catch (e) {
-    offlineQueue.push(rec);
-    localStorage.setItem("unprg_offline_v10", JSON.stringify(offlineQueue));
-    updateOfflineUI();
-    status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
-  }
+  showSavedModal(rec);
+  playBeep(1150, 110);
 
   document.getElementById("cod-patrimonial").value = "";
   document.getElementById("serie").value = "";
@@ -1205,8 +1264,42 @@ async function saveEquipment() {
   }
 
   updateCorrelativeID();
+  btnSave.disabled = false;
+  btnSave.textContent = "💾 GUARDAR EN EXCEL COMPARTIDO";
+
+  const status = document.getElementById("cloud-status");
+  status.innerHTML = `<span class="live-dot"></span>Sincronizando ID #${rec.id} en segundo plano...`;
+
+  try {
+    const res = await fetch(PERMANENT_SHEETS_URL, {
+      method: "POST",
+      body: JSON.stringify(rec)
+    });
+    const out = await res.json();
+    if (out.result === "duplicate_serie") {
+      closeSavedModal();
+      alert(`⛔ Otro compañero acaba de registrar esa misma Serie (${rec.serie}).`);
+      sessionRecords = sessionRecords.filter(x => x.id !== rec.id);
+      localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
+    } else {
+      if (out.id) {
+        rec.id = Number(out.id);
+        const idx = sessionRecords.findIndex(x => x.serie === rec.serie && x.codPatrimonial === rec.codPatrimonial);
+        if (idx >= 0) sessionRecords[idx].id = rec.id;
+        localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
+      }
+      cloudRecords.push(rec);
+    }
+    await syncCloud(false);
+  } catch (e) {
+    offlineQueue.push(rec);
+    localStorage.setItem("unprg_offline_v10", JSON.stringify(offlineQueue));
+    updateOfflineUI();
+    status.textContent = "📥 Guardado en celular (pendiente de subir por señal)";
+  }
+
+  updateCorrelativeID();
   renderLiveFeed();
-  playBeep(1150, 110);
 }
 
 async function flushOffline() {
@@ -1269,7 +1362,6 @@ function getMergedLiveRecords() {
     });
   });
 
-  // Solo mezcla sessionRecords no subidos aún (offline) o antes de la primera sincronización
   if (!hasInitialCloudSync || offlineQueue.length > 0) {
     sessionRecords.forEach(r => {
       if (!r || (!r.equipo && !r.serie)) return;
@@ -1323,14 +1415,18 @@ function renderLiveFeed() {
       )
     : merged;
 
-  const rows = filtered.slice(0, 45);
-  if (rows.length === 0) {
+  const infoEl = document.getElementById("visible-rows-info");
+  if (infoEl) {
+    infoEl.textContent = `Mostrando ${filtered.length} de ${merged.length} registros completos`;
+  }
+
+  if (filtered.length === 0) {
     document.getElementById("tbody-recent").innerHTML =
-      `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:14px;">No hay registros que coincidan con la búsqueda.</td></tr>`;
+      `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:14px;">No hay registros que coincidan con la búsqueda.</td></tr>`;
     return;
   }
 
-  document.getElementById("tbody-recent").innerHTML = rows.map(r => `
+  document.getElementById("tbody-recent").innerHTML = filtered.map(r => `
     <tr class="${r.isRepeatedPat ? 'row-dup-pat' : ''}">
       <td><b>${r.id}</b></td>
       <td><span class="tag-user">👤 ${r.registrador || "EQUIPO"}</span></td>
@@ -1338,6 +1434,7 @@ function renderLiveFeed() {
       <td><b>${r.codPatrimonial || "SIN CODIGO"}</b>${r.isRepeatedPat ? '<br><span style="font-size:0.68rem; color:#fca5a5;">⚠️ PAT. REPETIDO</span>' : ''}</td>
       <td>${r.serie || "SIN SERIE"}</td>
       <td><b>${r.facultad || ""}</b><br><span style="color:#bae6fd; font-size:0.74rem;">${r.area || ""}</span></td>
+      <td><button type="button" class="btn-edit-row" onclick="openEditModal(${r.id})">✏️ Editar</button></td>
     </tr>
   `).join("");
 }
