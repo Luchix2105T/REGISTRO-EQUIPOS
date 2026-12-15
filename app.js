@@ -11,46 +11,187 @@ const EMPTY_CODE_TOKENS = new Set([
   "", "S/N", "SIN SERIE", "SIN CODIGO", "SIN CÓDIGO", "NO SE VISUALIZA", "EN MANTENIMIENTO"
 ]);
 
+// DIRECTORIO OFICIAL UNPRG COMPLETO + ESCRITURA LIBRE TOTAL
 const BASE_UNPRG_DIRECTORY = {
-  "FIZ": ["SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL", "GESTION ACADEMICA", "ADMINISTRACION Y CONTABILIDAD", "DECANATO", "SECRETARIA DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACION", "UNIDAD DE POSTGRADO", "DEPARTAMENTO ACADEMICO DE PRODUCCION ANIMAL", "SALA DE SUSTENTACION", "SALA DE SESIONES", "LAB DE PRODUCTOS CARNICOS", "LAB DE ANATOMIA, FISIOLOGIA Y REPRODUCCION ANIMAL", "LABORATORIO DE NUTRICION", "LABORATORIO DE LECHERIA Y PRODUCTOS LACTEOS", "AULA 04", "AULA 05", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "INVESTIGACION PECUARIA"],
-  "FCCBB": ["LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LAB DE MICROBIOLOGIA A", "LAB DE MICROBIOLOGIA B", "LAB DE MICROBIOLOGIA C", "LAB DE MICROBIOLOGIA D", "LAB DE MICROBIOLOGIA E", "LABORATORIO ECOLOGIA", "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LAB DE BIOLOGIA MOLECULAR, DE ENFERMEDADES INFECCIOSAS Y GENETICAS", "LABORATORIO DE PARASITOLOGIA", "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO", "SALA COMPUTO", "SOPORTE TECNICO", "MUSEO", "OFICINA ADMINISTRATIVA", "AMBIENTE DOCENTE 08", "AMBIENTE DOCENTE 09", "AMBIENTE DOCENTE 10", "AMBIENTE DOCENTE 11", "AMBIENTE DOCENTE 12", "AMBIENTE DOCENTE 14", "AMBIENTE DOCENTE 15", "OFICINA DOCENTE 16", "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "DEPARTAMENTOS ACADEMICOS / PROYECCION SOCIAL", "CONTABILIDAD"],
-  "FACEAC": ["SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "RECAUDACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS", "OFICINA DE ACREDITACION", "ALMACEN", "GRADOS Y TITULOS", "DEPARTAMENTOS ACADEMICOS", "BIBLIOTECA ESPECIALIZADA", "CENTRO DE COMPUTO"],
-  "FACFYM": ["SECRETARIA DE DECANATO", "DIRECCION DE ESCUELA", "INVESTIGACION", "ASUNTOS PEDAGOGICOS", "DEPARTAMENTOS ACADEMICOS", "LABORATORIO DE COMPUTACION - SOPORTE TECNICO", "UNIDAD DE CONTROL DE PERSONAL", "LABORATORIO DE FISICA", "SECRETARIA DE ADMINISTRACION"],
-  "FACHSE": ["SECRETARIA DE DECANATO", "OFICINA DE INVESTIGACION", "DIRECCION DE ESCUELA - CIENCIAS DE LA COMUNICACION", "DIRECCION DE ESCUELA - EDUCACION", "SECRETARIA DE ADMINISTRACION", "BIBLIOTECA", "CENTRO DE COMPUTO"],
-  "FAG": ["SECRETARIA DE ADMINISTRACION", "JEFATURA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "BIBLIOTECA ESPECIALIZADA", "LABORATORIO DE SUELOS", "DECANATO", "CENTRO DE COMPUTO"],
-  "FDCP": ["SECRETARIA DE DECANATO", "OFICINA DE ASUNTOS PEDAGOGICOS", "SECRETARIA DE ADMINISTRACION", "DEPARTAMENTO ACADEMICO DE DERECHO PUBLICO", "DEPARTAMENTO ACADEMICO DE DERECHO PRIVADO", "PROGRAMA DE TITULACION", "DIRECCION DE ESCUELA", "BIBLIOTECA", "MESA DE PARTES", "SALA DE LITIGACION"],
-  "FE": ["SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS", "SECCION DE POSTGRADO", "DEPARTAMENTO ACADEMICO", "CENTRO DE INVESTIGACION", "JEFATURA DE ADMINISTRACION", "SOPORTE DE COMPUTO", "CENTRO DE EXTENSION Y PROYECCION SOCIAL", "GABINETE ENFERMERIA"],
-  "FIA": ["SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA", "DEPARTAMENTO ACADEMICO", "LABORATORIO DE RECURSOS HIDRICOS", "CENTRO DE INVESTIGACION", "CENTRO DE COMPUTO"],
-  "FICSA": ["SECRETARIA DE DECANATO", "OFICINA DE RELACIONES PUBLICAS", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESC. PROFESIONAL - ING. DE SISTEMAS", "SOPORTE INFORMATICO", "DIRECCION DE ESCUELA PROFESIONAL - ARQUITECTURA", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "ALMACEN", "MESA DE PARTES", "GABINETE TOPOGRAFIA", "LABORATORIO SUELOS"],
-  "FIME": ["SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "DEPARTAMENTO ACADEMICO", "OFICINA DE ASUNTOS PEDAGOGICOS", "SECRETARIA DE DOCENTE", "SOPORTE INFORMATICO", "PROGRAMA DE TITULACION", "RECAUDACION", "BIBLIOTECA ESPECIALIZADA", "TALLERES"],
-  "FIQIA": ["CONTABILIDAD", "SECRETARIA DE DECANATO", "ASUNTOS PEDAGOGICOS", "CENTRO DE INVESTIGACION", "SOPORTE INFORMATICO", "DIRECCION DE ESCUELA DE INDUSTRIAS ALIMENTARIAS", "DEPARTAMENTO ACADEMICO DE QUIMICA", "SECRETARIA DE ADMINISTRACION", "DIRECCION DE ESCUELA DE INGENIERIA QUIMICA", "PLANTA PILOTO"],
-  "FMH": ["SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "DEPARTAMENTO ACADEMICO", "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "ANFITEATRO", "LABORATORIOS"],
-  "FMV": ["SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "INVESTIGACION", "OFICINA DE ASUNTOS PEDAGOGICOS", "CLINICA VETERINARIA", "LABORATORIOS"],
-  "RECTORADO": ["SECRETARIA RECTORADO", "OFICINA CENTRAL DE INFORMAC. Y RELAC. PUBLICAS", "PROYECTOS Y CONVENIOS", "COMITE ELECTORAL", "RADIO UNIVERSITARIA - CABINA"],
-  "SECRETARIA GENERAL": ["JEFATURA", "SECRETARIA", "OFICINA DE ADMINISTRACION DOCUMENTARIA Y ARCHIVO", "OFICINA DE GRADOS Y TITULOS", "TRAMITE DOCUMENTARIO"],
-  "ASESORIA JURIDICA": ["JEFATURA", "SECRETARIA", "ASESORIA LEGAL"],
-  "OFICINA CENTRAL DE PLANIFICACION Y PRESUPUESTO": ["JEFATURA", "SECRETARIA", "OFICINA DE PLANEAMIENTO", "OFICINA DE PRESUPUESTO", "OFICINA DE RACIONALIZACION", "OFICINA DE ESTADISTICA"],
-  "OFICINA CENTRAL DE INFORMATICA (OTI)": ["JEFATURA", "SECRETARIA", "AREA ADMINISTRATIVA", "DESARROLLO WEB", "RED TELEMATICA - CONECTIVIDAD, REDES Y SOPORTE", "RED TELEMATICA - SEGURIDAD, SERVIDORES Y BASE DE DATOS", "AMBIENTES DE LA OFICINA DE TECNOLOGIAS DE LA INFORMACION"],
-  "VICERRECTORADO ADMINISTRATIVO": ["SECRETARIA", "ASISTENTE ADMINISTRATIVO"],
-  "OFICINA CENTRAL DE ADMINISTRACION": ["JEFATURA", "SECRETARIA"],
-  "OFICINA DE ABASTECIMIENTO": ["JEFATURA", "SECRETARIA", "UNIDAD DE PROGRAMACION", "UNIDAD DE ALMACEN", "UNIDAD DE COMPRAS", "MARGESI"],
-  "OFICINA DE CONTABILIDAD GENERAL": ["JEFATURA", "SECRETARIA", "INTEGRACION CONTABLE", "AFECTACION PRESUPUESTARIA", "AFECTACION PRESUPUESTARIA - SIAF"],
-  "OFICINA DE TESORERIA GENERAL": ["JEFATURA", "SECRETARIA", "UNIDAD DE INGRESOS Y EGRESOS", "UNIDAD DE CONTROL PREVIO JEFATURA", "CONTROL PREVIO"],
-  "OFICINA CENTRAL DE PERSONAL": ["JEFATURA", "SECRETARIA", "ASESORIA JURIDICA", "REMUNERACIONES", "PLANILLAS", "CONSTANCIAS Y LIQUIDACIONES", "CAPACITACION", "CONTROL DE PERSONAL", "UNIDAD DE SEGURIDAD Y VIGILANCIA"],
-  "OFICINA CENTRAL DE BIENESTAR UNIVERSITARIO": ["JEFATURA", "SECRETARIA", "SERVICIO SOCIAL", "OFICINA DE DEPORTES"],
-  "OFICINA CENTRAL DE OBRAS": ["JEFATURA", "SECRETARIA", "ALMACEN"],
-  "OFICINA CENTRAL DE TRANSPORTES": ["SECRETARIA"],
-  "COOPERACION TECNICA": ["SECRETARIA"],
-  "VICERRECTORADO ACADEMICO": ["SECRETARIA", "COMISION PERMANENTE"],
-  "OFICINA CENTRAL DE ASUNTOS ACADEMICOS": ["JEFATURA", "SECRETARIA", "OFICINA DE COMPUTO", "OFICINA DE REGISTROS ACADEMICOS"],
-  "OFICINA CENTRAL DE ADMISION": ["JEFATURA", "SECRETARIA", "INSCRIPCIONES"],
-  "UNIDAD DE PRODUCCION Y SERVICIOS ACADEMICOS": ["IMPRESIONES Y PUBLICACIONES", "SECRETARIA DE IMPRESIONES Y PUBLICACIONES"],
-  "OFICINA CENTRAL DE INVESTIGACION": ["JEFATURA", "SECRETARIA"],
-  "OFICINA DE PROYECCION SOC. Y EXT. UNIVERSITARIA": ["JEFATURA", "SECRETARIA"],
-  "OFICINA CENTRAL DE BIBLIOTECA": ["JEFATURA", "PROCESOS TECNICOS", "SECRETARIA"],
-  "CENTRO PRE UNIVERSITARIO (CPU-UNPRG)": ["DIRECCION GENERAL", "DIRECTOR ADMINISTRATIVO", "DIRECTOR ACADEMICO", "BIBLIOTECA", "COMPUTO", "CONTABILIDAD CPU"],
-  "ESCUELA DE POSTGRADO": ["SECRETARIA", "SECRETARIA DIRECCION DE ESCUELA", "SOPORTE Y LABORATORIO DE COMPUTO"],
-  "ORGANO DE CONTROL INSTITUCIONAL (OCI)": ["JEFATURA", "SECRETARIA"]
+  "RECTORADO": [
+    "SECRETARIA RECTORADO",
+    "SECRETARIA GENERAL",
+    "UNIDAD DE TRAMITE DOCUMENTARIO (MESA DE PARTES CENTRAL)",
+    "OFICINA DE ADMINISTRACION DOCUMENTARIA Y ARCHIVO",
+    "OFICINA DE GRADOS Y TITULOS",
+    "ASAMBLEA UNIVERSITARIA",
+    "CONSEJO UNIVERSITARIO",
+    "PROYECTOS Y CONVENIOS"
+  ],
+  "ORGANOS ESPECIALES": [
+    "DEFENSORIA UNIVERSITARIA",
+    "TRIBUNAL DE HONOR UNIVERSITARIO",
+    "COMISION PERMANENTE DE FISCALIZACION",
+    "COMITE ELECTORAL UNIVERSITARIO (CEU)",
+    "PROGRAMA DE INSERCION LABORAL Y SEGUIMIENTO AL EGRESADO"
+  ],
+  "ORGANO DE CONTROL INSTITUCIONAL (OCI)": [
+    "JEFATURA",
+    "SECRETARIA",
+    "AUDITORIA Y CONTROL"
+  ],
+  "DIRECCION GENERAL DE ADMINISTRACION (DGA)": [
+    "DIRECCION DGA",
+    "SECRETARIA DGA",
+    "UNIDAD DE ABASTECIMIENTO (ALMACEN, COMPRAS, MARGESI)",
+    "UNIDAD DE PROGRAMACION (UP)",
+    "UNIDAD DE PATRIMONIO",
+    "UNIDAD DE CONTABILIDAD",
+    "UNIDAD DE TESORERIA",
+    "UNIDAD EJECUTORA DE INVERSIONES (UEI)",
+    "UNIDAD DE SERVICIOS GENERALES (USG)",
+    "OFICINA CENTRAL DE TRANSPORTES",
+    "OFICINA CENTRAL DE OBRAS",
+    "UNIDAD DE RECURSOS HUMANOS",
+    "REMUNERACIONES (PLANILLAS, CONSTANCIAS)",
+    "CAPACITACION",
+    "CONTROL DE PERSONAL (SEGURIDAD Y VIGILANCIA)",
+    "OFICINA DE ESCALAFON Y EVALUACION DOCUMENTARIA"
+  ],
+  "OFICINA DE TECNOLOGIAS DE LA INFORMACION (OTI)": [
+    "JEFATURA",
+    "SECRETARIA",
+    "AREA ADMINISTRATIVA",
+    "DESARROLLO WEB",
+    "DATA CENTER",
+    "SOPORTE TECNICO",
+    "REDES",
+    "ALMACEN PRINCIPAL",
+    "RED TELEMATICA - CONECTIVIDAD, REDES Y SOPORTE",
+    "RED TELEMATICA - SEGURIDAD, SERVIDORES Y BASE DE DATOS"
+  ],
+  "OFICINA DE PLANEAMIENTO Y PRESUPUESTO (OPP)": [
+    "JEFATURA",
+    "SECRETARIA",
+    "UNIDAD DE PLANEAMIENTO Y PRESUPUESTO",
+    "UNIDAD DE MODERNIZACION",
+    "UNIDAD FORMULADORA",
+    "UNIDAD DE ESTADISTICA"
+  ],
+  "ORGANOS DE ASESORAMIENTO": [
+    "OFICINA DE ASESORIA JURIDICA",
+    "OFICINA DE GESTION DE LA CALIDAD",
+    "OFICINA DE COOPERACION Y RELACIONES INTERNACIONALES",
+    "OFICINA DE COMUNICACION E IMAGEN INSTITUCIONAL (OCEII)",
+    "RADIO UNIVERSITARIA - CABINA"
+  ],
+  "VICERRECTORADO ACADEMICO (VRACAD)": [
+    "SECRETARIA VRACAD",
+    "COMISION PERMANENTE",
+    "OFICINA DE REGISTROS ACADEMICOS",
+    "DIRECCION DE ADMISION",
+    "DIRECCION DE SERVICIOS ACADEMICOS (DSA)",
+    "UNIDAD DEL SISTEMA DE BIBLIOTECAS / BIBLIOTECA CENTRAL",
+    "CENTRO DE IDIOMAS",
+    "DIRECCION DE RESPONSABILIDAD SOCIAL UNIVERSITARIA (DRSU)",
+    "UNIDAD DE PRODUCCION Y SERVICIOS ACADEMICOS (IMPRESIONES)",
+    "DIRECCION DE BIENESTAR UNIVERSITARIO (DBU)",
+    "UNIDAD DE SERVICIOS SOCIALES",
+    "UNIDAD DE RECREACION Y DEPORTE DE ALTA COMPETENCIA",
+    "SERVICIO MEDICO",
+    "COMEDOR UNIVERSITARIO",
+    "CENTRO PRE UNIVERSITARIO (CPU)"
+  ],
+  "VICERRECTORADO DE INVESTIGACION (VRIN)": [
+    "SECRETARIA VRIN",
+    "OFICINA DE PROYECCION SOCIAL Y EXTENSION UNIVERSITARIA",
+    "DIRECCION DE PRODUCCION DE BIENES Y SERVICIOS",
+    "DIRECCION DE INCUBADORA DE EMPRESAS",
+    "DIRECCION DE INNOVACION Y TRANSFERENCIA TECNOLOGICA",
+    "INSTITUTO DE INVESTIGACION",
+    "UNIDAD DE EDITORIAL UNIVERSITARIA"
+  ],
+  "ESCUELA DE POSGRADO (EPG)": [
+    "DIRECCION EPG",
+    "SECRETARIA",
+    "SECRETARIA DIRECCION DE ESCUELA",
+    "CONTABILIDAD (EPG)",
+    "SOPORTE Y LABORATORIO DE COMPUTO"
+  ],
+  "FACEAC": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "RECAUDACION", "CONTABILIDAD",
+    "OFICINA DE ASUNTOS PEDAGOGICOS", "OFICINA DE ACREDITACION", "ALMACEN", "GRADOS Y TITULOS",
+    "DEPARTAMENTOS ACADEMICOS", "BIBLIOTECA ESPECIALIZADA", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)", "CENTRO DE COMPUTO"
+  ],
+  "FACFYM": [
+    "SECRETARIA DE DECANATO", "DIRECCION DE ESCUELA", "INVESTIGACION", "ASUNTOS PEDAGOGICOS",
+    "DEPARTAMENTOS ACADEMICOS", "LABORATORIO DE COMPUTACION - SOPORTE TECNICO", "UNIDAD DE CONTROL DE PERSONAL",
+    "LABORATORIO DE FISICA", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD (FACFYM)", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FACHSE": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "OFICINA DE INVESTIGACION", "DIRECCION DE ESCUELA - CIENCIAS DE LA COMUNICACION", "DIRECCION DE ESCUELA - EDUCACION",
+    "DEPARTAMENTOS ACADEMICOS", "MESA DE PARTES", "BIBLIOTECA ESPECIALIZADA", "SOPORTE INFORMATICO", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FAG": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "JEFATURA DE ADMINISTRACION", "CONTABILIDAD",
+    "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESCUELA PROFESIONAL", "GRADOS Y TITULOS",
+    "BIBLIOTECA ESPECIALIZADA", "LABORATORIO DE SUELOS", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FCCBB": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "DIRECCION DE ESCUELA PROFESIONAL", "DEPARTAMENTOS ACADEMICOS / PROYECCION SOCIAL", "UNIDAD DE CONTABILIDAD (FCCBB)",
+    "UNIDAD DE INVESTIGACION", "SOPORTE TECNICO", "MUSEO", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)",
+    "LABORATORIO DE MICROBIOLOGIA", "LAB DE PESQUERIA A", "LAB DE PESQUERIA B", "LABORATORIO ECOLOGIA",
+    "LABORATORIO BIOQUIMICA", "LAB DE BROMATOLOGIA", "LAB BIOLOGIA MOLECULAR", "LABORATORIO DE PARASITOLOGIA",
+    "LABORATORIO DE ANALISIS CLINICO", "LAB DE ZOOLOGIA", "SALA DE MICROSCOPIA ESPECIALIZADA 1", "CENTRO DE COMPUTO"
+  ],
+  "FDCP": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "DEPARTAMENTO ACADEMICO DE DERECHO PUBLICO", "DEPARTAMENTO ACADEMICO DE DERECHO PRIVADO",
+    "PROGRAMA DE TITULACION", "DIRECCION DE ESCUELA", "BIBLIOTECA", "MESA DE PARTES", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FE": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "SECCION DE POSTGRADO", "DEPARTAMENTO ACADEMICO", "CENTRO DE INVESTIGACION", "JEFATURA DE ADMINISTRACION",
+    "SOPORTE DE COMPUTO", "CENTRO DE EXTENSION Y PROYECCION SOCIAL", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FIA": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "DIRECCION DE ESCUELA", "DEPARTAMENTO ACADEMICO", "LABORATORIO DE RECURSOS HIDRICOS",
+    "CENTRO DE INVESTIGACION", "BIBLIOTECA ESPECIALIZADA", "SOPORTE INFORMATICO", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FICSA": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE RELACIONES PUBLICAS",
+    "OFICINA DE ASUNTOS PEDAGOGICOS", "DIRECCION DE ESC. PROFESIONAL - ING. DE SISTEMAS",
+    "DIRECCION DE ESCUELA PROFESIONAL - ARQUITECTURA", "DIRECCION DE ESCUELA PROFESIONAL - ING. CIVIL",
+    "SOPORTE INFORMATICO", "ALMACEN", "MESA DE PARTES",
+    "GRUPO DE INVESTIGACION EN CIENCIA DE DATOS, INTELIGENCIA ARTIFICIAL Y CIBERSEGURIDAD (GICDIAC)",
+    "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FIME": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "DEPARTAMENTO ACADEMICO", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "DIRECCION DE ESCUELA", "SECRETARIA DE DOCENTE", "SOPORTE INFORMATICO", "PROGRAMA DE TITULACION",
+    "RECAUDACION", "BIBLIOTECA ESPECIALIZADA", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FIQUIA": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "ASUNTOS PEDAGOGICOS",
+    "CENTRO DE INVESTIGACION", "SOPORTE INFORMATICO", "DIRECCION DE ESCUELA DE INDUSTRIAS ALIMENTARIAS",
+    "DIRECCION DE ESCUELA DE INGENIERIA QUIMICA", "DEPARTAMENTO ACADEMICO DE QUIMICA",
+    "SALA DE LECTURA", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FIZ": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "DIRECCION DE ESCUELA PROFESIONAL", "DEPARTAMENTO ACADEMICO", "INVESTIGACION PECUARIA",
+    "BIBLIOTECA ESPECIALIZADA", "SOPORTE INFORMATICO", "SALA DE LECTURA", "SALA DE LECTURA PREFERENCIAL",
+    "GESTION ACADEMICA", "DECANATO", "MESA DE PARTES", "UNIDAD DE INVESTIGACION", "UNIDAD DE POSTGRADO",
+    "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FMH": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD (FMH)", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "DIRECCION DE ESCUELA PROFESIONAL", "DEPARTAMENTO ACADEMICO", "INVESTIGACION", "MESA DE PARTES",
+    "BIBLIOTECA ESPECIALIZADA", "SOPORTE INFORMATICO", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ],
+  "FMV": [
+    "SECRETARIA DE DECANATO", "SECRETARIA DE ADMINISTRACION", "CONTABILIDAD (FMV)", "OFICINA DE ASUNTOS PEDAGOGICOS",
+    "DIRECCION DE ESCUELA PROFESIONAL", "DEPARTAMENTO ACADEMICO", "INVESTIGACION", "MESA DE PARTES",
+    "UNIDAD DE POSTGRADO", "CLINICA VETERINARIA", "RESPONSABILIDAD SOCIAL UNIVERSITARIA (RSU)"
+  ]
 };
 
 let learnedDirectory = JSON.parse(localStorage.getItem("unprg_learned_dir_v10") || "{}");
@@ -63,6 +204,14 @@ function getMergedDirectory() {
   Object.keys(learnedDirectory).forEach(k => {
     if (!merged[k]) merged[k] = new Set();
     (learnedDirectory[k] || []).forEach(area => merged[k].add(area));
+  });
+  cloudRecords.forEach(r => {
+    const f = String(r.facultad || "").trim().toUpperCase();
+    const a = String(r.area || "").trim().toUpperCase();
+    if (f) {
+      if (!merged[f]) merged[f] = new Set();
+      if (a) merged[f].add(a);
+    }
   });
   return merged;
 }
@@ -78,17 +227,70 @@ function learnLocation(facultad, area) {
 }
 
 const COMMON_MODELS = {
-  "MONITOR": ["S24D400GAL", "C24-40", "D22238FD0", "HSD-0131-K", "HP P22H G4", "HP P24 G5", "V214A", "E233"],
-  "CPU": ["HP PRO SFF 400 G9", "HP ELITE SFF 800 G9", "HP PRODESK 600 G4 SFF", "HP PRODESK 400 G7", "THINKCENTRE M73"],
-  "UPS": ["AUR-650-LCD-USB", "AUR-1000-LCD-USB", "NT-1012U"],
-  "IMPRESORA": ["WF-C5891", "WF-5891", "WF-5890", "L14150", "WORKFORCE PRO EM-C8100", "IMC2010", "IMC200"],
-  "PROYECTOR": ["BL 695WI+", "BRIGHTLINK 485WI+", "BL 475 WI+", "VPL-EX276"],
-  "TECLADO": ["TPA-P001K", "TPA-L001K", "TPA-D005K", "KU-1469", "HSA-C001K"],
+  "CPU": [
+    "PRODESK 600 G2 SFF",
+    "ELITEDESK 800 G2 SFF",
+    "PRODESK 600 G4 SFF",
+    "PRODESK 400 G7 SFF",
+    "PRO SFF 400 G9",
+    "ELITE SFF 800 G9",
+    "OPTIPLEX 7040/7050 SFF (D11S)",
+    "PRO MAX SLIM (FCS1250)"
+  ],
+  "MONITOR": [
+    "PRODISPLAY P17A",
+    "V241P",
+    "P223",
+    "ELITEDISPLAY E233",
+    "V214A",
+    "P24 G4",
+    "P24 G5 FHD (HSD-0131-K)",
+    "SERIES 5 PRO 527PU",
+    "THINKVISION E24-28",
+    "THINKVISION E24-29",
+    "C24-40",
+    "S24D400GAL"
+  ],
+  "TECLADO": [
+    "KU-1469",
+    "KBAR211",
+    "HP 125 (TPA-P001K / TPA-D005K)",
+    "HP 225 (TPA-L001K)",
+    "320K (HSA-C001K)",
+    "TPA-D002K",
+    "KB216 (KB216T)"
+  ],
+  "UPS": [
+    "UPS AUR-650-LCD-USB",
+    "UPS AUR-1000-LCD-USB"
+  ],
+  "ESTABILIZADOR": [
+    "ESTABILIZADOR FXE-10",
+    "ESTABILIZADOR FES10"
+  ],
+  "IMPRESORA": [
+    "ECOTANK L350",
+    "ECOTANK L355",
+    "ECOTANK L555",
+    "ECOTANK M105",
+    "ECOTANK L575",
+    "ECOTANK L3250",
+    "ECOTANK L5590",
+    "ECOTANK L14150",
+    "WORKFORCE PRO WF-5890",
+    "WORKFORCE PRO WF-C5891",
+    "WORKFORCE PRO EM-C8100",
+    "MX826",
+    "MP 2555",
+    "SMART TANK 530",
+    "DCP-T820DW"
+  ],
+  "ESCANER": ["FI-8950"],
+  "PROYECTOR": ["BL 695WI+", "BRIGHTLINK 485WI+", "BL 475 WI+"],
   "LAPTOP": ["THINKPAD L14 GEN1", "LATITUDE 3510", "PROBOOK 650 G3"],
   "PANTALLA INTERACTIVA": ["SMART BOARD", "SAMSUNG FLIP", "VIEWSONIC VIEWBOARD"]
 };
 
-// BASE INICIAL DE LOS 407 CÓDIGOS PATRIMONIALES ANTERIORES
 const INITIAL_PATRIMONIALS = new Set([
   "01862-25","07649-25","02450-25","01688-25","07546-25","02095-25","05903-25","01161-24","01601-24","00155-25","07593-25",
   "05928-25","01214-24","01544-24","07585-25","05858-25","00538-25","78095-18","78661-18","07580-25","78662-18","63246-12",
@@ -124,83 +326,512 @@ const INITIAL_PATRIMONIALS = new Set([
   "07719-25","03554-25","04512-25","07703-25","03816-25","04496-25","05600-25","74998-17"
 ]);
 
+// BASE MAESTRA CON RANGO EXACTO (minLen - maxLen) PARA RESTRINGIR DÍGITOS AL ESCRIBIR
 const SERIES_PATTERNS = [
-  { prefixes: ["0WUX", "OWUX"], suggestPrefixes: ["0WUXHNAY601"], expectedLen: "14-15 caracteres", equipo: "MONITOR", marca: "SAMSUNG", models: ["S24D400GAL"] },
-  { prefixes: ["3CM"], suggestPrefixes: ["3CM333", "3CM324", "3CM042"], expectedLen: "10 caracteres", equipo: "MONITOR", marca: "HP", models: ["HSD-0131-K", "HP P22H G4", "HP P24 G5", "HSD-0043-K"] },
-  { prefixes: ["CNC"], suggestPrefixes: ["CNC834", "CNC837", "CNC004"], expectedLen: "10 caracteres", equipo: "MONITOR", marca: "HP", models: ["V214A", "E233", "HS7ND-9101-A"] },
-  { prefixes: ["63DCKAR", "V9-", "Y9-", "V90", "Y90"], suggestPrefixes: ["V9-0DW", "63DCKAR6WW"], expectedLen: "8-10 caracteres", equipo: "MONITOR", marca: "LENOVO", models: ["C24-40", "D22238FD0"] },
-  { prefixes: ["V528"], suggestPrefixes: ["V5280"], expectedLen: "9 caracteres", equipo: "MONITOR", marca: "LENOVO", models: ["LT2013EWA", "LT213SWA"] },
-  { prefixes: ["4CE"], suggestPrefixes: ["4CE526D", "4CE526C"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP PRO SFF 400 G9"] },
-  { prefixes: ["MXL4"], suggestPrefixes: ["MXL413", "MXL414"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP ELITE SFF 800 G9"] },
-  { prefixes: ["MXL835", "MXL83", "MXL9", "MXL"], suggestPrefixes: ["MXL8351", "MXL835", "MXL836", "MXL910", "MXL413"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP PRODESK 600 G4 SFF", "HP ELITE SFF 800 G9"] },
-  { prefixes: ["1CZ"], suggestPrefixes: ["1CZ111", "1CZ112"], expectedLen: "10 caracteres", equipo: "CPU", marca: "HP", models: ["HP PRODESK 400 G7"] },
-  { prefixes: ["MJ01", "WJ01"], suggestPrefixes: ["MJ01A", "WJ01A"], expectedLen: "8 caracteres", equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73", "A12A00"] },
-  { prefixes: ["EL43"], suggestPrefixes: ["EL432"], expectedLen: "12 caracteres", equipo: "UPS", marca: "@FASE", models: ["AUR-650-LCD-USB"] },
-  { prefixes: ["EL63"], suggestPrefixes: ["EL634", "EL635"], expectedLen: "12 caracteres", equipo: "UPS", marca: "@FASE", models: ["AUR-1000-LCD-USB"] },
-  { prefixes: ["9CP"], suggestPrefixes: ["9CP410"], expectedLen: "10 caracteres", equipo: "TECLADO", marca: "HP", models: ["TPA-P001K"] },
-  { prefixes: ["BKTAR"], suggestPrefixes: ["BKTAR0"], expectedLen: "14 caracteres", equipo: "TECLADO", marca: "HP", models: ["TPA-P001K", "TPA-L001K", "TPA-D005K"] },
-  { prefixes: ["BEXJ", "BECJ"], suggestPrefixes: ["BEXJ40"], expectedLen: "14 caracteres", equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
-  { prefixes: ["7CL"], suggestPrefixes: ["7CL521", "7CL522"], expectedLen: "10 caracteres", equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
-  { prefixes: ["X6QL"], suggestPrefixes: ["X6QL036"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["L14150"] },
-  { prefixes: ["XCRC"], suggestPrefixes: ["XCRC01"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-C5891", "WF-5891"] },
-  { prefixes: ["XBJZ"], suggestPrefixes: ["XBJZ01"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["WF-5890"] },
-  { prefixes: ["XCVD"], suggestPrefixes: ["XCVD00"], expectedLen: "10 caracteres", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
-  { prefixes: ["X28E"], suggestPrefixes: ["X28E00"], expectedLen: "10 caracteres", equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+", "BL 595 WI+"] },
-  { prefixes: ["QTUF"], suggestPrefixes: ["QTUF45"], expectedLen: "10 caracteres", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] }
+  // 1. CPU / SFF
+  {
+    prefixes: ["USH709", "USH"],
+    suggestPrefixes: ["USH709"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "USH709 + [4 car.] (Ej. L03P) — Exactamente 10 caracteres.",
+    equipo: "CPU", marca: "HP", models: ["PRODESK 600 G2 SFF"]
+  },
+  {
+    prefixes: ["MXL636", "MXL637", "MXL639", "MXL63"],
+    suggestPrefixes: ["MXL6371", "MXL6392", "MXL636"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "MXL6371 + [3 car.] o MXL6392 + [3 car.] — Exactamente 10 caracteres.",
+    equipo: "CPU", marca: "HP", models: ["ELITEDESK 800 G2 SFF"]
+  },
+  {
+    prefixes: ["MXL835", "MXL930", "MXL935", "MXL936", "MXL83", "MXL93", "MXL8", "MXL9"],
+    suggestPrefixes: ["MXL8351", "MXL9353", "MXL930", "MXL936"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "MXL8351 + [3 car.] (ej. Q5G, R3H) o MXL9353 + [3 car.] — Exactamente 10 caracteres.",
+    equipo: "CPU", marca: "HP", models: ["PRODESK 600 G4 SFF"]
+  },
+  {
+    prefixes: ["1CZ221", "1CZ22", "1CZ"],
+    suggestPrefixes: ["1CZ22104"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "1CZ22104 + [2 car.] (ej. BJ, J5, K5, TT) — Exactamente 10 caracteres.",
+    equipo: "CPU", marca: "HP", models: ["PRODESK 400 G7 SFF"]
+  },
+  {
+    prefixes: ["4CE315", "4CE323", "4CE324", "4CE343", "4CE504", "4CE508", "4CE513", "4CE526", "4CE"],
+    suggestPrefixes: ["4CE323D", "4CE513BW", "4CE526D2", "4CE343", "4CE504", "4CE508"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "4CE323D + [3 car.] | 4CE513BW + [2 car.] | 4CE526D2 + [2 car.] — Exactamente 10 car.",
+    equipo: "CPU", marca: "HP", models: ["PRO SFF 400 G9"]
+  },
+  {
+    prefixes: ["MXL439", "MXL441", "MXL4"],
+    suggestPrefixes: ["MXL4394", "MXL4413"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "MXL4394 + [3 car.] o MXL4413 + [3 car.] — Exactamente 10 caracteres.",
+    equipo: "CPU", marca: "HP", models: ["ELITE SFF 800 G9"]
+  },
+  {
+    prefixes: ["1W6M"],
+    suggestPrefixes: ["1W6MXG2"],
+    minLen: 7, maxLen: 7,
+    expectedLen: "7 car.",
+    templateHint: "1W6MXG2 (único) — Exactamente 7 caracteres.",
+    equipo: "CPU", marca: "DELL", models: ["OPTIPLEX 7040/7050 SFF (D11S)"]
+  },
+  {
+    prefixes: ["MJ01", "WJ01"],
+    suggestPrefixes: ["MJ01A", "WJ01A"],
+    minLen: 8, maxLen: 8,
+    expectedLen: "8 car.",
+    templateHint: "MJ01A + [3 car.] — Exactamente 8 caracteres.",
+    equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73"]
+  },
+
+  // 2. MONITORES
+  {
+    prefixes: ["3CQ534", "3CQ53"],
+    suggestPrefixes: ["3CQ5340KGS"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "3CQ5340KGS — Exactamente 10 caracteres.",
+    equipo: "MONITOR", marca: "HP", models: ["PRODISPLAY P17A"]
+  },
+  {
+    prefixes: ["3CQ603", "3CQ607", "3CQ60"],
+    suggestPrefixes: ["3CQ60702", "3CQ60326NM"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "3CQ60702 + [2 car.] (ej. QF, QR, RF) — Exactamente 10 caracteres.",
+    equipo: "MONITOR", marca: "HP", models: ["V241P"]
+  },
+  {
+    prefixes: ["CNK805", "CNK"],
+    suggestPrefixes: ["CNK805098S"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "CNK805098S — Exactamente 10 caracteres.",
+    equipo: "MONITOR", marca: "HP", models: ["P223"]
+  },
+  {
+    prefixes: ["3CQ8261", "3CQB261", "3CQ826", "3CQ8"],
+    suggestPrefixes: ["3CQ8261K"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "3CQ8261K + [2 car.] (ej. RB, S7, VC, VL) — Exactamente 10 caracteres.",
+    equipo: "MONITOR", marca: "HP", models: ["ELITEDISPLAY E233"]
+  },
+  {
+    prefixes: ["CNC822", "CNC837", "CNC8"],
+    suggestPrefixes: ["CNC83718", "CNC83719", "CNC8222CWF"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "CNC83718 + [2 car.] o CNC83719 + [2 car.] — Exactamente 10 caracteres.",
+    equipo: "MONITOR", marca: "HP", models: ["V214A"]
+  },
+  {
+    prefixes: ["3CM226"],
+    suggestPrefixes: ["3CM2262PZ"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "3CM2262PZ + [1 car.] (ej. 4, 8, C) — Exactamente 10 caracteres.",
+    equipo: "MONITOR", marca: "HP", models: ["P24 G4"]
+  },
+  {
+    prefixes: ["3CM246", "3CM314", "3CM321", "3CM333", "3CM"],
+    suggestPrefixes: ["3CM2460J", "3CM32114", "3CM3141K73"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "3CM2460J + [2 car.] (2022) o 3CM32114 + [2 car.] (2023) — Exactamente 10 car.",
+    equipo: "MONITOR", marca: "HP", models: ["P24 G5 FHD (HSD-0131-K)"]
+  },
+  {
+    prefixes: ["CNC450", "CNC451", "CNC502", "CNC45", "CNC50"],
+    suggestPrefixes: ["CNC45002", "CNC4510P", "CNC50222", "CNC50223"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "CNC45002 / CNC4510P / CNC50222 / CNC50223 + [2 car.] — Exactamente 10 car.",
+    equipo: "MONITOR", marca: "HP", models: ["SERIES 5 PRO 527PU"]
+  },
+  {
+    prefixes: ["1C63D0MAR3LAVVM6", "1C63D", "1C63"],
+    suggestPrefixes: ["1C63D0MAR3LAVVM6"],
+    minLen: 20, maxLen: 20,
+    expectedLen: "20 car.",
+    templateHint: "1C63D0MAR3LAVVM6 + [4 núm.] (ej. 1400) — Exactamente 20 caracteres.",
+    equipo: "MONITOR", marca: "LENOVO", models: ["THINKVISION E24-28"]
+  },
+  {
+    prefixes: ["1S63D0MAR3LAVVM6", "1S63D", "1S63"],
+    suggestPrefixes: ["1S63D0MAR3LAVVM6"],
+    minLen: 20, maxLen: 20,
+    expectedLen: "20 car.",
+    templateHint: "1S63D0MAR3LAVVM6 + [4 núm.] (ej. 1351, 1635) — Exactamente 20 caracteres.",
+    equipo: "MONITOR", marca: "LENOVO", models: ["THINKVISION E24-29"]
+  },
+  {
+    prefixes: ["V9-0DW1", "V9-0DW2", "V9-0DW", "V9-", "Y9-", "63DCKAR"],
+    suggestPrefixes: ["V9-0DW1", "V9-0DW2"],
+    minLen: 9, maxLen: 9,
+    expectedLen: "9 car.",
+    templateHint: "V9-0DW1 + [2 car.] o V9-0DW2 + [2 car.] — Exactamente 9 caracteres.",
+    equipo: "MONITOR", marca: "LENOVO", models: ["C24-40"]
+  },
+  {
+    prefixes: ["0WUXHNAY3", "0WUXHNAY4", "0WUXHNAY5", "0WUXHNAY6", "0WUX", "OWUX"],
+    suggestPrefixes: ["0WUXHNAY400", "0WUXHNAY500", "0WUXHNAY600", "0WUXHNAY601", "0WUXHNAY3"],
+    minLen: 15, maxLen: 15,
+    expectedLen: "15 car.",
+    templateHint: "0WUXHNAY + [3 díg. lote] + [4 car.] (3 núm. + 1 letra) — Exactamente 15 car.",
+    equipo: "MONITOR", marca: "SAMSUNG", models: ["S24D400GAL"]
+  },
+
+  // 3. TECLADOS
+  {
+    prefixes: ["BEXJL0B5YB26", "BEXJL0B5YB28", "BEXJL0BTJC30", "BEXJL0BTJC40", "BEXJL0BTJC52", "BEXJL0BGA38", "BEXJL0B", "BEXJ", "BECJ"],
+    suggestPrefixes: ["BEXJL0B5YB26", "BEXJL0B5YB28", "BEXJL0BTJC52", "BEXJL0BTJC30", "BEXJL0BTJC40"],
+    minLen: 13, maxLen: 14,
+    expectedLen: "13-14 car.",
+    templateHint: "BEXJL0B5YB26 / BEXJL0B5YB28 / BEXJL0BTJC52 + [2 car.] — 13 a 14 caracteres.",
+    equipo: "TECLADO", marca: "HP", models: ["KU-1469"]
+  },
+  {
+    prefixes: ["BEXJL0ALA361", "BXJL0ALA33", "BEXHP0ALA39", "BEXJL0ALA", "BXJL0ALA", "BEXHP0ALA"],
+    suggestPrefixes: ["BEXJL0ALA361", "BXJL0ALA33", "BEXHP0ALA39"],
+    minLen: 13, maxLen: 14,
+    expectedLen: "13-14 car.",
+    templateHint: "BEXJL0ALA361 + [2 núm.] — 13 a 14 caracteres.",
+    equipo: "TECLADO", marca: "HP", models: ["KBAR211"]
+  },
+  {
+    prefixes: ["9CP212Q", "9CP406NY", "9CP410PH", "9CP410PQ", "9CP416P", "9CT5170D", "9CP", "9CT5"],
+    suggestPrefixes: ["9CP410PH", "9CT5170D", "9CP410PQ"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "9CP410PH / 9CT5170D + [2 car.] — Exactamente 10 caracteres.",
+    equipo: "TECLADO", marca: "HP", models: ["HP 125 (TPA-P001K / TPA-D005K)"]
+  },
+  {
+    prefixes: ["BKTAR0CCPI4A", "BKTAR0CCPK05", "BKTAR0CCPK06", "BKTAR0CCPI49", "BKTAR"],
+    suggestPrefixes: ["BKTAR0CCPK05", "BKTAR0CCPK06", "BKTAR0CCPI49"],
+    minLen: 14, maxLen: 14,
+    expectedLen: "14 car.",
+    templateHint: "BKTAR0CCPK05 / BKTAR0CCPK06 + [2 car.] — Exactamente 14 caracteres.",
+    equipo: "TECLADO", marca: "HP", models: ["HP 125 / HP 225"]
+  },
+  {
+    prefixes: ["7CL317", "7CL3", "7CL"],
+    suggestPrefixes: ["7CL317006U"],
+    minLen: 9, maxLen: 10,
+    expectedLen: "9-10 car.",
+    templateHint: "7CL317006U — 9 a 10 caracteres.",
+    equipo: "TECLADO", marca: "HP", models: ["320K (HSA-C001K)"]
+  },
+  {
+    prefixes: ["9CT310", "9CT3"],
+    suggestPrefixes: ["9CT31004C7"],
+    minLen: 9, maxLen: 10,
+    expectedLen: "9-10 car.",
+    templateHint: "9CT31004C7 — 9 a 10 caracteres.",
+    equipo: "TECLADO", marca: "HP", models: ["TPA-D002K"]
+  },
+  {
+    prefixes: ["55F01", "55F04", "55S06"],
+    suggestPrefixes: ["55F04", "55F01", "55S06"],
+    suffixAnchor: "A00",
+    minLen: 11, maxLen: 13,
+    expectedLen: "11 o 13 car.",
+    templateHint: "Doble anclaje: 55F04 + [3 car.] + A00 (ej. 55F04LAAA00) — 11 o 13 car.",
+    equipo: "TECLADO", marca: "DELL", models: ["KB216 (KB216T)"]
+  },
+
+  // 4. UPS Y ESTABILIZADORES
+  {
+    prefixes: ["EL4325100", "EL4325200", "EL432", "EL43"],
+    suggestPrefixes: ["EL4325100", "EL4325200"],
+    minLen: 12, maxLen: 12,
+    expectedLen: "12 car.",
+    templateHint: "EL4325100 + [3 núm.] o EL4325200 + [3 núm.] — Exactamente 12 caracteres.",
+    equipo: "UPS", marca: "@FASE", models: ["UPS AUR-650-LCD-USB"]
+  },
+  {
+    prefixes: ["EL6324B0", "EL632510", "EL632520", "EL632", "EL63"],
+    suggestPrefixes: ["EL6324B0", "EL632510", "EL632520"],
+    minLen: 12, maxLen: 12,
+    expectedLen: "12 car.",
+    templateHint: "EL6324B0 / EL632510 / EL632520 + [4 núm.] — Exactamente 12 caracteres.",
+    equipo: "UPS", marca: "@FASE", models: ["UPS AUR-1000-LCD-USB"]
+  },
+  {
+    prefixes: ["2208"],
+    suggestPrefixes: ["2208"],
+    minLen: 8, maxLen: 8,
+    expectedLen: "8 car.",
+    templateHint: "2208 + [4 núm.] (ej. 22087400) — Exactamente 8 caracteres.",
+    equipo: "ESTABILIZADOR", marca: "@FASE", models: ["ESTABILIZADOR FXE-10"]
+  },
+  {
+    prefixes: ["1305"],
+    suggestPrefixes: ["1305"],
+    minLen: 8, maxLen: 8,
+    expectedLen: "8 car.",
+    templateHint: "1305 + [4 núm.] (ej. 13050002, 13051464) — Exactamente 8 caracteres.",
+    equipo: "ESTABILIZADOR", marca: "@FASE", models: ["ESTABILIZADOR FES10"]
+  },
+
+  // 5. IMPRESORAS Y ESCÁNERES
+  {
+    prefixes: ["Q8DK01", "Q8DK"],
+    suggestPrefixes: ["Q8DK01"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "Q8DK01 + [4 núm.] (ej. 0739, 1204) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L350"]
+  },
+  {
+    prefixes: ["S42K20", "S42K"],
+    suggestPrefixes: ["S42K20"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "S42K20 + [4 núm.] (ej. 1488) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L355"]
+  },
+  {
+    prefixes: ["S4XY03", "S4XY"],
+    suggestPrefixes: ["S4XY03"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "S4XY03 + [4 núm.] (ej. 4428) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L555"]
+  },
+  {
+    prefixes: ["S2SY00", "S2SY"],
+    suggestPrefixes: ["S2SY00"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "S2SY00 + [4 núm.] (ej. 5436) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK M105"]
+  },
+  {
+    prefixes: ["W9AY1", "W9AY"],
+    suggestPrefixes: ["W9AY1"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "W9AY1 + [5 núm.] (ej. 11133, 39642) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L575"]
+  },
+  {
+    prefixes: ["XAH351", "XAH3"],
+    suggestPrefixes: ["XAH351"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "XAH351 + [4 núm.] (ej. 2191) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L3250"]
+  },
+  {
+    prefixes: ["XBBX02", "XBBX04", "XBBX0", "XBBX"],
+    suggestPrefixes: ["XBBX02", "XBBX04"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "XBBX0 + [5 núm.] (ej. XBBX025873) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L5590"]
+  },
+  {
+    prefixes: ["X6QL02", "X6QL03", "X6QL"],
+    suggestPrefixes: ["X6QL03", "X6QL02"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "X6QL03 + [4 núm.] (ej. 9271, 0612, 1946) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L14150"]
+  },
+  {
+    prefixes: ["XBJZ043", "XBJZ04", "XBJZ"],
+    suggestPrefixes: ["XBJZ043"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "XBJZ043 + [3 núm.] (ej. 795, 800) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO WF-5890"]
+  },
+  {
+    prefixes: ["XCRC00", "XCRC01", "XCRC"],
+    suggestPrefixes: ["XCRC00"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "XCRC00 + [4 núm.] (ej. 0310, 0717, 1060) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO WF-C5891"]
+  },
+  {
+    prefixes: ["X6VD0019", "X6VD00", "XCVD00", "X6VD", "XCVD"],
+    suggestPrefixes: ["X6VD0019", "XCVD00"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "X6VD0019 + [2 núm.] o XCVD00 + [4 núm.] — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"]
+  },
+  {
+    prefixes: ["7465243222", "7465225", "7465241", "7465243", "74652"],
+    suggestPrefixes: ["7465243222", "7465225", "7465241"],
+    minLen: 12, maxLen: 13,
+    expectedLen: "12-13 car.",
+    templateHint: "7465243222 + [3 car.] (ej. HP7, LGR, LHF) — 12 a 13 caracteres.",
+    equipo: "IMPRESORA", marca: "LEXMARK", models: ["MX826"]
+  },
+  {
+    prefixes: ["C398P3", "C398"],
+    suggestPrefixes: ["C398P3"],
+    minLen: 11, maxLen: 11,
+    expectedLen: "11 car.",
+    templateHint: "C398P3 + [5 núm.] (ej. 00615) — Exactamente 11 caracteres.",
+    equipo: "IMPRESORA", marca: "RICOH", models: ["MP 2555"]
+  },
+  {
+    prefixes: ["CLAC00", "CLAC"],
+    suggestPrefixes: ["CLAC00"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "CLAC00 + [4 núm.] (ej. 1171) — Exactamente 10 caracteres.",
+    equipo: "ESCANER", marca: "RICOH", models: ["FI-8950"]
+  },
+  {
+    prefixes: ["CN1CQ4", "CN1CQ"],
+    suggestPrefixes: ["CN1CQ4"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "CN1CQ4 + [4 car.] (ej. S27N) — Exactamente 10 caracteres.",
+    equipo: "IMPRESORA", marca: "HP", models: ["SMART TANK 530"]
+  },
+  {
+    prefixes: ["U66055J1H", "U66055"],
+    suggestPrefixes: ["U66055J1H"],
+    minLen: 15, maxLen: 15,
+    expectedLen: "15 car.",
+    templateHint: "U66055J1H + [6 núm.] (ej. 376436) — Exactamente 15 caracteres.",
+    equipo: "IMPRESORA", marca: "BROTHER", models: ["DCP-T820DW"]
+  },
+  {
+    prefixes: ["X28E00", "X28E"],
+    suggestPrefixes: ["X28E00"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "X28E00 + [4 núm.] — Exactamente 10 caracteres.",
+    equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+"]
+  },
+  {
+    prefixes: ["QTUF45", "QTUF"],
+    suggestPrefixes: ["QTUF45"],
+    minLen: 10, maxLen: 10,
+    expectedLen: "10 car.",
+    templateHint: "QTUF45 + [4 núm.] — Exactamente 10 caracteres.",
+    equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"]
+  }
 ];
 
+const DELL_PROMAX_SUFFIXES = ["54D4", "74D4", "44D4", "34D4", "34DA", "54T4"];
+
 const MODEL_SERIAL_LENGTHS = {
-  "HP PRODESK 600 G4 SFF": "10 caracteres (ej. MXL8351R4S)",
-  "HP PRO SFF 400 G9": "10 caracteres (ej. 4CE526D...)",
-  "HP ELITE SFF 800 G9": "10 caracteres (ej. MXL413...)",
-  "HP PRODESK 400 G7": "10 caracteres (ej. 1CZ111...)",
-  "THINKCENTRE M73": "8 caracteres (ej. MJ01A...)",
-  "S24D400GAL": "14-15 caracteres (ej. 0WUXHNAY601...)",
-  "C24-40": "8-10 caracteres (ej. V9-0DW...)",
-  "D22238FD0": "8-10 caracteres",
-  "HSD-0131-K": "10 caracteres (ej. 3CM333...)",
-  "HP P22H G4": "10 caracteres (ej. 3CM...)",
-  "HP P24 G5": "10 caracteres (ej. 3CM...)",
-  "V214A": "10 caracteres (ej. CNC...)",
-  "E233": "10 caracteres (ej. CNC...)",
-  "AUR-650-LCD-USB": "12 caracteres (ej. EL432...)",
-  "AUR-1000-LCD-USB": "12 caracteres (ej. EL634...)",
-  "WF-C5891": "10 caracteres (ej. XCRC01...)",
-  "WF-5891": "10 caracteres (ej. XCRC01...)",
-  "WF-5890": "10 caracteres (ej. XBJZ01...)",
-  "L14150": "10 caracteres (ej. X6QL036...)",
-  "WORKFORCE PRO EM-C8100": "10 caracteres (ej. XCVD00...)",
-  "BL 695WI+": "10 caracteres (ej. X28E00...)",
-  "BRIGHTLINK 485WI+": "10 caracteres (ej. QTUF45...)",
-  "TPA-P001K": "10-14 caracteres (ej. 9CP410...)",
-  "KU-1469": "14 caracteres (ej. BEXJ40...)"
+  "PRODESK 600 G2 SFF": { min: 10, max: 10, label: "10 car. (USH709 + 4 car.)" },
+  "ELITEDESK 800 G2 SFF": { min: 10, max: 10, label: "10 car. (MXL6371/6392 + 3 car.)" },
+  "PRODESK 600 G4 SFF": { min: 10, max: 10, label: "10 car. (MXL8351/9353 + 3 car.)" },
+  "PRODESK 400 G7 SFF": { min: 10, max: 10, label: "10 car. (1CZ22104 + 2 car.)" },
+  "PRO SFF 400 G9": { min: 10, max: 10, label: "10 car. (4CE513BW/526D2 + 2 car.)" },
+  "ELITE SFF 800 G9": { min: 10, max: 10, label: "10 car. (MXL4394/4413 + 3 car.)" },
+  "OPTIPLEX 7040/7050 SFF (D11S)": { min: 7, max: 7, label: "7 car. (1W6MXG2)" },
+  "PRO MAX SLIM (FCS1250)": { min: 7, max: 7, label: "7 car. ([3 car.] + 54D4/74D4/44D4)" },
+  "PRODISPLAY P17A": { min: 10, max: 10, label: "10 car. (3CQ5340KGS)" },
+  "V241P": { min: 10, max: 10, label: "10 car. (3CQ60702 + 2 car.)" },
+  "P223": { min: 10, max: 10, label: "10 car. (CNK805098S)" },
+  "ELITEDISPLAY E233": { min: 10, max: 10, label: "10 car. (3CQ8261K + 2 car.)" },
+  "V214A": { min: 10, max: 10, label: "10 car. (CNC83718/19 + 2 car.)" },
+  "P24 G4": { min: 10, max: 10, label: "10 car. (3CM2262PZ + 1 car.)" },
+  "P24 G5 FHD (HSD-0131-K)": { min: 10, max: 10, label: "10 car. (3CM2460J/32114 + 2 car.)" },
+  "SERIES 5 PRO 527PU": { min: 10, max: 10, label: "10 car. (CNC45002/50222 + 2 car.)" },
+  "THINKVISION E24-28": { min: 20, max: 20, label: "20 car. (1C63D0MAR3LAVVM6 + 4 núm.)" },
+  "THINKVISION E24-29": { min: 20, max: 20, label: "20 car. (1S63D0MAR3LAVVM6 + 4 núm.)" },
+  "C24-40": { min: 9, max: 9, label: "9 car. (V9-0DW1/2 + 2 car.)" },
+  "S24D400GAL": { min: 15, max: 15, label: "15 car. (0WUXHNAY400/500/600 + 4 car.)" },
+  "KU-1469": { min: 13, max: 14, label: "13-14 car. (BEXJL0B5YB26 + 2 car.)" },
+  "KBAR211": { min: 13, max: 14, label: "13-14 car. (BEXJL0ALA361 + 2 núm.)" },
+  "HP 125 (TPA-P001K / TPA-D005K)": { min: 10, max: 14, label: "10 o 14 car. (9CP410PH / BKTAR0CCPK05 + 2)" },
+  "HP 225 (TPA-L001K)": { min: 14, max: 14, label: "14 car. (BKTAR0CCPK05/06 + 2 car.)" },
+  "320K (HSA-C001K)": { min: 9, max: 10, label: "9-10 car. (7CL317006U)" },
+  "TPA-D002K": { min: 9, max: 10, label: "9-10 car. (9CT31004C7)" },
+  "KB216 (KB216T)": { min: 11, max: 13, label: "11 o 13 car. (55F04 + [3 car.] + A00)" },
+  "UPS AUR-650-LCD-USB": { min: 12, max: 12, label: "12 car. (EL4325100/200 + 3 núm.)" },
+  "UPS AUR-1000-LCD-USB": { min: 12, max: 12, label: "12 car. (EL6324B0/510/520 + 4 núm.)" },
+  "ESTABILIZADOR FXE-10": { min: 8, max: 8, label: "8 car. (2208 + 4 núm.)" },
+  "ESTABILIZADOR FES10": { min: 8, max: 8, label: "8 car. (1305 + 4 núm.)" },
+  "ECOTANK L350": { min: 10, max: 10, label: "10 car. (Q8DK01 + 4 núm.)" },
+  "ECOTANK L355": { min: 10, max: 10, label: "10 car. (S42K20 + 4 núm.)" },
+  "ECOTANK L555": { min: 10, max: 10, label: "10 car. (S4XY03 + 4 núm.)" },
+  "ECOTANK M105": { min: 10, max: 10, label: "10 car. (S2SY00 + 4 núm.)" },
+  "ECOTANK L575": { min: 10, max: 10, label: "10 car. (W9AY1 + 5 núm.)" },
+  "ECOTANK L3250": { min: 10, max: 10, label: "10 car. (XAH351 + 4 núm.)" },
+  "ECOTANK L5590": { min: 10, max: 10, label: "10 car. (XBBX0 + 5 núm.)" },
+  "ECOTANK L14150": { min: 10, max: 10, label: "10 car. (X6QL03 + 4 núm.)" },
+  "WORKFORCE PRO WF-5890": { min: 10, max: 10, label: "10 car. (XBJZ043 + 3 núm.)" },
+  "WORKFORCE PRO WF-C5891": { min: 10, max: 10, label: "10 car. (XCRC00 + 4 núm.)" },
+  "WORKFORCE PRO EM-C8100": { min: 10, max: 10, label: "10 car. (X6VD0019 + 2 / XCVD00 + 4)" },
+  "MX826": { min: 12, max: 13, label: "12-13 car. (7465243222 + 3 car.)" },
+  "MP 2555": { min: 11, max: 11, label: "11 car. (C398P3 + 5 núm.)" },
+  "FI-8950": { min: 10, max: 10, label: "10 car. (CLAC00 + 4 núm.)" },
+  "SMART TANK 530": { min: 10, max: 10, label: "10 car. (CN1CQ4 + 4 car.)" },
+  "DCP-T820DW": { min: 15, max: 15, label: "15 car. (U66055J1H + 6 núm.)" }
 };
 
 const LABEL_MODEL_RULES = [
-  { keywords: ["C24-40", "C2440", "63DC-KAR"], equipo: "MONITOR", marca: "LENOVO", modelo: "C24-40" },
-  { keywords: ["D22238FD0"], equipo: "MONITOR", marca: "LENOVO", modelo: "D22238FD0" },
-  { keywords: ["S24D400", "LS24D400"], equipo: "MONITOR", marca: "SAMSUNG", modelo: "S24D400GAL" },
-  { keywords: ["HSD-0131", "0131-K"], equipo: "MONITOR", marca: "HP", modelo: "HSD-0131-K" },
-  { keywords: ["P22H G4"], equipo: "MONITOR", marca: "HP", modelo: "HP P22H G4" },
-  { keywords: ["P24 G5"], equipo: "MONITOR", marca: "HP", modelo: "HP P24 G5" },
+  { keywords: ["600 G2"], equipo: "CPU", marca: "HP", modelo: "PRODESK 600 G2 SFF" },
+  { keywords: ["800 G2"], equipo: "CPU", marca: "HP", modelo: "ELITEDESK 800 G2 SFF" },
+  { keywords: ["600 G4"], equipo: "CPU", marca: "HP", modelo: "PRODESK 600 G4 SFF" },
+  { keywords: ["400 G7"], equipo: "CPU", marca: "HP", modelo: "PRODESK 400 G7 SFF" },
+  { keywords: ["400 G9"], equipo: "CPU", marca: "HP", modelo: "PRO SFF 400 G9" },
+  { keywords: ["800 G9"], equipo: "CPU", marca: "HP", modelo: "ELITE SFF 800 G9" },
+  { keywords: ["7040", "7050", "D11S"], equipo: "CPU", marca: "DELL", modelo: "OPTIPLEX 7040/7050 SFF (D11S)" },
+  { keywords: ["FCS1250", "PRO MAX SLIM"], equipo: "CPU", marca: "DELL", modelo: "PRO MAX SLIM (FCS1250)" },
+  { keywords: ["P17A"], equipo: "MONITOR", marca: "HP", modelo: "PRODISPLAY P17A" },
+  { keywords: ["V241P"], equipo: "MONITOR", marca: "HP", modelo: "V241P" },
+  { keywords: ["P223"], equipo: "MONITOR", marca: "HP", modelo: "P223" },
+  { keywords: ["E233"], equipo: "MONITOR", marca: "HP", modelo: "ELITEDISPLAY E233" },
   { keywords: ["V214A"], equipo: "MONITOR", marca: "HP", modelo: "V214A" },
-  { keywords: ["E233"], equipo: "MONITOR", marca: "HP", modelo: "E233" },
-  { keywords: ["400 G9"], equipo: "CPU", marca: "HP", modelo: "HP PRO SFF 400 G9" },
-  { keywords: ["800 G9"], equipo: "CPU", marca: "HP", modelo: "HP ELITE SFF 800 G9" },
-  { keywords: ["600 G4"], equipo: "CPU", marca: "HP", modelo: "HP PRODESK 600 G4 SFF" },
-  { keywords: ["400 G7"], equipo: "CPU", marca: "HP", modelo: "HP PRODESK 400 G7" },
-  { keywords: ["THINKCENTRE", "M73"], equipo: "CPU", marca: "LENOVO", modelo: "THINKCENTRE M73" },
-  { keywords: ["AUR-1000", "1000-LCD"], equipo: "UPS", marca: "@FASE", modelo: "AUR-1000-LCD-USB" },
-  { keywords: ["AUR-650", "650-LCD"], equipo: "UPS", marca: "@FASE", modelo: "AUR-650-LCD-USB" },
-  { keywords: ["L14150"], equipo: "IMPRESORA", marca: "EPSON", modelo: "L14150" },
-  { keywords: ["C5891", "5891"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WF-C5891" },
-  { keywords: ["5890"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WF-5890" },
+  { keywords: ["P24 G4"], equipo: "MONITOR", marca: "HP", modelo: "P24 G4" },
+  { keywords: ["HSD-0131", "0131-K", "P24 G5"], equipo: "MONITOR", marca: "HP", modelo: "P24 G5 FHD (HSD-0131-K)" },
+  { keywords: ["527PU", "SERIES 5 PRO"], equipo: "MONITOR", marca: "HP", modelo: "SERIES 5 PRO 527PU" },
+  { keywords: ["E24-28"], equipo: "MONITOR", marca: "LENOVO", modelo: "THINKVISION E24-28" },
+  { keywords: ["E24-29"], equipo: "MONITOR", marca: "LENOVO", modelo: "THINKVISION E24-29" },
+  { keywords: ["C24-40", "C2440", "63DC-KAR"], equipo: "MONITOR", marca: "LENOVO", modelo: "C24-40" },
+  { keywords: ["S24D400", "LS24D400"], equipo: "MONITOR", marca: "SAMSUNG", modelo: "S24D400GAL" },
+  { keywords: ["KU-1469"], equipo: "TECLADO", marca: "HP", modelo: "KU-1469" },
+  { keywords: ["KBAR211", "KABAR211"], equipo: "TECLADO", marca: "HP", modelo: "KBAR211" },
+  { keywords: ["TPA-P001K", "TPA-D005K", "HP 125"], equipo: "TECLADO", marca: "HP", modelo: "HP 125 (TPA-P001K / TPA-D005K)" },
+  { keywords: ["TPA-L001K", "HP 225"], equipo: "TECLADO", marca: "HP", modelo: "HP 225 (TPA-L001K)" },
+  { keywords: ["HSA-C001K", "320K"], equipo: "TECLADO", marca: "HP", modelo: "320K (HSA-C001K)" },
+  { keywords: ["TPA-D002K"], equipo: "TECLADO", marca: "HP", modelo: "TPA-D002K" },
+  { keywords: ["KB216"], equipo: "TECLADO", marca: "DELL", modelo: "KB216 (KB216T)" },
+  { keywords: ["AUR-1000", "1000-LCD"], equipo: "UPS", marca: "@FASE", modelo: "UPS AUR-1000-LCD-USB" },
+  { keywords: ["AUR-650", "650-LCD"], equipo: "UPS", marca: "@FASE", modelo: "UPS AUR-650-LCD-USB" },
+  { keywords: ["FXE-10"], equipo: "ESTABILIZADOR", marca: "@FASE", modelo: "ESTABILIZADOR FXE-10" },
+  { keywords: ["FES10"], equipo: "ESTABILIZADOR", marca: "@FASE", modelo: "ESTABILIZADOR FES10" },
+  { keywords: ["L350"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK L350" },
+  { keywords: ["L355"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK L355" },
+  { keywords: ["L555"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK L555" },
+  { keywords: ["M105"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK M105" },
+  { keywords: ["L575"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK L575" },
+  { keywords: ["L3250"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK L3250" },
+  { keywords: ["L5590"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK L5590" },
+  { keywords: ["L14150"], equipo: "IMPRESORA", marca: "EPSON", modelo: "ECOTANK L14150" },
+  { keywords: ["5890"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WORKFORCE PRO WF-5890" },
+  { keywords: ["C5891", "5891"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WORKFORCE PRO WF-C5891" },
   { keywords: ["C8100"], equipo: "IMPRESORA", marca: "EPSON", modelo: "WORKFORCE PRO EM-C8100" },
-  { keywords: ["695WI"], equipo: "PROYECTOR", marca: "EPSON", modelo: "BL 695WI+" },
-  { keywords: ["485WI"], equipo: "PROYECTOR", marca: "EPSON", modelo: "BRIGHTLINK 485WI+" },
-  { keywords: ["TPA-P001K", "HP 125 WIRED"], equipo: "TECLADO", marca: "HP", modelo: "TPA-P001K" },
-  { keywords: ["TPA-L001K"], equipo: "TECLADO", marca: "HP", modelo: "TPA-L001K" },
-  { keywords: ["KU-1469"], equipo: "TECLADO", marca: "HP", modelo: "KU-1469" }
+  { keywords: ["MX826"], equipo: "IMPRESORA", marca: "LEXMARK", modelo: "MX826" },
+  { keywords: ["2555"], equipo: "IMPRESORA", marca: "RICOH", modelo: "MP 2555" },
+  { keywords: ["8950"], equipo: "ESCANER", marca: "RICOH", modelo: "FI-8950" },
+  { keywords: ["530"], equipo: "IMPRESORA", marca: "HP", modelo: "SMART TANK 530" },
+  { keywords: ["T820DW"], equipo: "IMPRESORA", marca: "BROTHER", modelo: "DCP-T820DW" }
 ];
 
 const FORBIDDEN_SERIAL_WORDS = new Set([
@@ -226,6 +857,16 @@ let activeField = "serie";
 let activeMode = "barcode";
 let zxingReader = null;
 let savedModalTimer = null;
+let ocrWorker = null;
+
+// PRE-CARGA WORKER DE OCR EN SEGUNDO PLANO PARA QUE LA FOTO SEA INSTANTÁNEA
+async function getFastOcrWorker() {
+  if (ocrWorker) return ocrWorker;
+  ocrWorker = await Tesseract.createWorker("eng", 1, {
+    logger: () => {}
+  });
+  return ocrWorker;
+}
 
 function selectLoginUser(name, el) {
   pickUser(name, el);
@@ -268,6 +909,7 @@ function doLogin() {
   document.getElementById("login-screen").style.display = "none";
   document.getElementById("active-user-badge").textContent = `👤 ${currentUser}`;
   playBeep(1050, 120);
+  getFastOcrWorker().catch(() => {});
 }
 
 function logoutUser() {
@@ -280,12 +922,13 @@ function logoutUser() {
 window.onload = () => {
   const statusEl = document.getElementById("script-status");
   if (statusEl) {
-    statusEl.textContent = "✅ Sistema listo (v14)";
+    statusEl.textContent = "✅ Sistema listo (v17)";
   }
 
   if (currentUser && AUTHORIZED_USERS[currentUser]) {
     document.getElementById("login-screen").style.display = "none";
     document.getElementById("active-user-badge").textContent = `👤 ${currentUser}`;
+    getFastOcrWorker().catch(() => {});
   }
 
   refreshDirectoryDatalists();
@@ -344,8 +987,11 @@ function setSinCodigoPat() {
 
 function setSinSerie() {
   const inp = document.getElementById("serie");
+  inp.removeAttribute("maxlength");
   inp.value = "SIN SERIE";
   document.getElementById("serie-prefix-chips").innerHTML = "";
+  document.getElementById("serie-pattern-tip").style.display = "none";
+  document.getElementById("serie-length-hint").textContent = "Sin número de serie";
   validateCodes();
   playBeep(880, 80);
 }
@@ -383,74 +1029,125 @@ function isValidPatrimonialFormat(val) {
 
 function updateSerieLengthHint() {
   const mod = (document.getElementById("modelo").value || "").trim().toUpperCase();
+  const serieInp = document.getElementById("serie");
+  const currentLen = sanitizeCode(serieInp.value).length;
   const hintEl = document.getElementById("serie-length-hint");
   if (!hintEl) return;
 
   if (mod && MODEL_SERIAL_LENGTHS[mod]) {
-    hintEl.textContent = `📏 ${MODEL_SERIAL_LENGTHS[mod]}`;
+    const spec = MODEL_SERIAL_LENGTHS[mod];
+    serieInp.maxLength = spec.max;
+    hintEl.textContent = currentLen > 0
+      ? `🔒 Máx ${spec.max} car. (${currentLen}/${spec.max}) — ${spec.label}`
+      : `🔒 Restringido a ${spec.label}`;
     return;
   }
 
-  if (mod) {
-    const sameModelSeries = getMergedLiveRecords()
-      .filter(r => String(r.modelo || "").toUpperCase() === mod && !EMPTY_CODE_TOKENS.has(String(r.serie || "").toUpperCase()))
-      .map(r => String(r.serie || "").trim().length);
-    if (sameModelSeries.length > 0) {
-      const avg = Math.round(sameModelSeries.reduce((a, b) => a + b, 0) / sameModelSeries.length);
-      hintEl.textContent = `📏 ~${avg} caracteres en este modelo (libre)`;
-      return;
+  serieInp.removeAttribute("maxlength");
+  hintEl.textContent = currentLen > 0 ? `Longitud libre (llevas ${currentLen} car.)` : "Longitud libre según modelo";
+}
+
+function findBestSeriesRule(cleanSerial) {
+  let bestRule = null;
+  let bestLen = 0;
+
+  for (const rule of SERIES_PATTERNS) {
+    for (const pref of rule.prefixes) {
+      if (cleanSerial.startsWith(pref) && pref.length > bestLen) {
+        bestRule = rule;
+        bestLen = pref.length;
+      }
     }
   }
 
-  hintEl.textContent = "Longitud libre según modelo";
+  if (!bestRule && cleanSerial.length === 7) {
+    const last4 = cleanSerial.slice(3);
+    if (DELL_PROMAX_SUFFIXES.includes(last4)) {
+      return {
+        prefixes: [last4],
+        suggestPrefixes: [],
+        minLen: 7, maxLen: 7,
+        expectedLen: "7 car.",
+        templateHint: `[3 car.] + ${last4} — Exactamente 7 caracteres.`,
+        equipo: "CPU",
+        marca: "DELL",
+        models: ["PRO MAX SLIM (FCS1250)"]
+      };
+    }
+  }
+
+  return bestRule;
 }
 
 function onSerieInput() {
-  let rawVal = document.getElementById("serie").value;
-  let clean = sanitizeCode(rawVal);
+  const inp = document.getElementById("serie");
+  let clean = sanitizeCode(inp.value);
 
   if (clean.startsWith("OWUX")) {
     clean = "0WUX" + clean.slice(4);
-    document.getElementById("serie").value = clean;
   } else if (clean.startsWith("Y9-")) {
     clean = "V9-" + clean.slice(3);
-    document.getElementById("serie").value = clean;
+  } else if (clean.startsWith("3CQB261")) {
+    clean = "3CQ8261" + clean.slice(7);
+  }
+
+  if (/^(55F01|55F04|55S06)[A-Z0-9]{3}$/.test(clean) && !clean.endsWith("A00")) {
+    clean = clean + "A00";
+  }
+
+  const matchedRule = !EMPTY_CODE_TOKENS.has(clean) ? findBestSeriesRule(clean) : null;
+
+  // RESTRICCIÓN ESTRICTA DE DÍGITOS SEGÚN PATRÓN DETECTADO
+  if (matchedRule && matchedRule.maxLen) {
+    inp.maxLength = matchedRule.maxLen;
+    if (clean.length > matchedRule.maxLen) {
+      clean = clean.slice(0, matchedRule.maxLen);
+    }
+  } else {
+    const mod = (document.getElementById("modelo").value || "").trim().toUpperCase();
+    if (mod && MODEL_SERIAL_LENGTHS[mod]) {
+      inp.maxLength = MODEL_SERIAL_LENGTHS[mod].max;
+      if (clean.length > MODEL_SERIAL_LENGTHS[mod].max) {
+        clean = clean.slice(0, MODEL_SERIAL_LENGTHS[mod].max);
+      }
+    } else {
+      inp.removeAttribute("maxlength");
+    }
+  }
+
+  if (inp.value !== clean) {
+    inp.value = clean;
   }
 
   const prefixContainer = document.getElementById("serie-prefix-chips");
   prefixContainer.innerHTML = "";
   const hintEl = document.getElementById("serie-length-hint");
+  const tipBox = document.getElementById("serie-pattern-tip");
+  tipBox.style.display = "none";
 
-  if (!EMPTY_CODE_TOKENS.has(clean) && clean.length >= 2 && clean.length <= 8) {
+  if (!EMPTY_CODE_TOKENS.has(clean) && clean.length >= 2 && clean.length <= 16) {
     const suggestions = new Map();
 
     SERIES_PATTERNS.forEach(rule => {
       (rule.suggestPrefixes || []).forEach(sp => {
         if (sp.startsWith(clean) && sp !== clean) {
-          suggestions.set(sp, `${rule.equipo} ${rule.models[0]} (${rule.expectedLen})`);
+          const suffixNote = rule.suffixAnchor ? ` + [3] + ${rule.suffixAnchor}` : ` (${rule.expectedLen})`;
+          suggestions.set(sp, `${rule.marca} ${rule.models[0]}${suffixNote}`);
         }
       });
     });
 
-    const allLive = getMergedLiveRecords();
-    allLive.forEach(r => {
-      const s = String(r.serie || "").toUpperCase();
-      if (!EMPTY_CODE_TOKENS.has(s) && s.startsWith(clean) && s.length >= 8) {
-        [s.slice(0, 7), s.slice(0, 6)].forEach(pref => {
-          if (pref.startsWith(clean) && pref !== clean && !suggestions.has(pref)) {
-            const desc = `${r.equipo || ""} ${r.modelo || ""}`.trim();
-            suggestions.set(pref, desc ? `${desc} (${s.length} car.)` : `${s.length} caracteres`);
-          }
-        });
-      }
-    });
+    if (clean.length === 3 && /^[A-Z0-9]{3}$/.test(clean) && !["MXL", "4CE", "USH", "1CZ", "3CQ", "3CM", "CNC", "CNK", "9CP", "9CT", "7CL"].includes(clean)) {
+      ["54D4", "74D4", "44D4"].forEach(suf => {
+        suggestions.set(`${clean}${suf}`, `DELL PRO MAX SLIM (7 car. fijos)`);
+      });
+    }
 
     Array.from(suggestions.entries()).slice(0, 6).forEach(([pref, label]) => {
       const chip = document.createElement("span");
       chip.className = "chip chip-serie";
       chip.textContent = label ? `⚡ ${pref}... → ${label}` : `⚡ ${pref}...`;
       chip.onclick = () => {
-        const inp = document.getElementById("serie");
         inp.value = pref;
         inp.focus();
         onSerieInput();
@@ -462,50 +1159,29 @@ function onSerieInput() {
   const autoBox = document.getElementById("alert-auto");
   autoBox.style.display = "none";
 
-  if (!EMPTY_CODE_TOKENS.has(clean)) {
-    let matchedRule = null;
-    for (const rule of SERIES_PATTERNS) {
-      if (rule.prefixes.some(pref => clean.startsWith(pref))) {
-        matchedRule = rule;
-        break;
-      }
+  if (!EMPTY_CODE_TOKENS.has(clean) && matchedRule) {
+    const minL = matchedRule.minLen;
+    const maxL = matchedRule.maxLen;
+    const faltan = Math.max(0, minL - clean.length);
+    const statusTxt = faltan > 0
+      ? `🔒 Faltan ${faltan} car. (${clean.length}/${minL === maxL ? maxL : `${minL}-${maxL}`})`
+      : `✅ Longitud exacta (${clean.length}/${maxL} car.)`;
+
+    if (hintEl) hintEl.textContent = statusTxt;
+    if (matchedRule.templateHint) {
+      tipBox.textContent = `💡 Plantilla: ${matchedRule.templateHint}`;
+      tipBox.style.display = "block";
     }
 
-    if (matchedRule) {
-      if (hintEl) hintEl.textContent = `📏 ${matchedRule.expectedLen} (actual: ${clean.length})`;
-      if (!document.getElementById("lock-equipment").checked) {
-        setEquipo(matchedRule.equipo);
-        setMarca(matchedRule.marca);
-        document.getElementById("modelo").value = matchedRule.models[0];
-        autoBox.textContent = `✨ Patrón reconocido: ${matchedRule.equipo} ${matchedRule.marca} → ${matchedRule.models[0]} (${matchedRule.expectedLen})`;
-        autoBox.style.display = "block";
-      }
-    } else if (clean.length >= 4) {
-      const allLive = getMergedLiveRecords();
-      let similar = null;
-      for (let len = Math.min(7, clean.length); len >= 4; len--) {
-        const pref = clean.slice(0, len);
-        similar = allLive.find(r => {
-          const rs = String(r.serie || "").toUpperCase();
-          return !EMPTY_CODE_TOKENS.has(rs) && rs.startsWith(pref) && r.equipo;
-        });
-        if (similar) break;
-      }
-
-      if (similar) {
-        const refLen = String(similar.serie || "").trim().length;
-        if (hintEl) hintEl.textContent = `📏 ~${refLen} caracteres (actual: ${clean.length})`;
-        if (!document.getElementById("lock-equipment").checked) {
-          setEquipo(similar.equipo);
-          if (similar.marca) setMarca(similar.marca);
-          if (similar.modelo) document.getElementById("modelo").value = similar.modelo;
-          autoBox.textContent = `✨ Patrón aprendido de data: ${similar.equipo} ${similar.marca || ""} → ${similar.modelo || ""} (~${refLen} car.)`;
-          autoBox.style.display = "block";
-        }
-      } else {
-        updateSerieLengthHint();
-      }
+    if (!document.getElementById("lock-equipment").checked) {
+      setEquipo(matchedRule.equipo);
+      setMarca(matchedRule.marca);
+      document.getElementById("modelo").value = matchedRule.models[0];
+      autoBox.textContent = `✨ Patrón detectado: ${matchedRule.equipo} ${matchedRule.marca} → ${matchedRule.models[0]} (Restringido a ${matchedRule.expectedLen})`;
+      autoBox.style.display = "block";
     }
+  } else {
+    updateSerieLengthHint();
   }
 
   validateCodes();
@@ -539,13 +1215,25 @@ function updateHelperChips() {
     span.onclick = () => {
       document.getElementById("modelo").value = mod;
       updateSerieLengthHint();
+      validateCodes();
     };
     modContainer.appendChild(span);
   });
   updateSerieLengthHint();
 }
 
-// VALIDACIÓN CON AVISO DETALLADO DE LA DATA ANTERIOR Y ACTUAL
+function getExpectedLengthRangeForCurrentInput(ser) {
+  const rule = findBestSeriesRule(ser);
+  if (rule && rule.minLen && rule.maxLen) {
+    return { min: rule.minLen, max: rule.maxLen, source: rule.models[0] };
+  }
+  const mod = (document.getElementById("modelo").value || "").trim().toUpperCase();
+  if (mod && MODEL_SERIAL_LENGTHS[mod]) {
+    return { min: MODEL_SERIAL_LENGTHS[mod].min, max: MODEL_SERIAL_LENGTHS[mod].max, source: mod };
+  }
+  return null;
+}
+
 function validateCodes() {
   const pat = sanitizeCode(document.getElementById("cod-patrimonial").value);
   const ser = sanitizeCode(document.getElementById("serie").value);
@@ -561,15 +1249,25 @@ function validateCodes() {
     warnPatMsg = "⚠️ Formato Patrimonial: debe tener 5 dígitos, guion y 2 dígitos (ej. 77797-18) o presionar SIN CODIGO.";
   }
 
-  // Coincidencia de SERIE con detalle completo de la data previa
-  if (!EMPTY_CODE_TOKENS.has(ser)) {
+  if (!EMPTY_CODE_TOKENS.has(ser) && ser.length >= 3) {
+    const lenSpec = getExpectedLengthRangeForCurrentInput(ser);
+    if (lenSpec) {
+      if (ser.length < lenSpec.min) {
+        const faltan = lenSpec.min - ser.length;
+        blockMsg = `⛔ SERIE INCOMPLETA PARA ${lenSpec.source}: Llevas ${ser.length} caracteres y debe tener ${lenSpec.min === lenSpec.max ? lenSpec.min : `${lenSpec.min} a ${lenSpec.max}`} caracteres (faltan ${faltan}).`;
+      } else if (ser.length > lenSpec.max) {
+        blockMsg = `⛔ EXCESO DE DÍGITOS PARA ${lenSpec.source}: Máximo permitido ${lenSpec.max} caracteres (tienes ${ser.length}).`;
+      }
+    }
+  }
+
+  if (!blockMsg && !EMPTY_CODE_TOKENS.has(ser)) {
     const serHit = allRecords.find(r => String(r.serie || "").trim().toUpperCase() === ser);
     if (serHit) {
       blockMsg = `⛔ CÓDIGO DE SERIE SE REPITE CON DATA ANTERIOR: La Serie "${ser}" ya pertenece a ID #${serHit.id} → ${serHit.equipo} ${serHit.marca || ""} ${serHit.modelo || ""} | Pat: ${serHit.codPatrimonial} | Ubicación: ${serHit.facultad} - ${serHit.area} (Registró: ${serHit.registrador || "EQUIPO"}).`;
     }
   }
 
-  // Coincidencia de CÓDIGO PATRIMONIAL con detalle completo de la data anterior
   if (!blockMsg && !EMPTY_CODE_TOKENS.has(pat) && isValidPatrimonialFormat(pat)) {
     const inInitial = INITIAL_PATRIMONIALS.has(pat);
     const patHits = allRecords.filter(r => String(r.codPatrimonial || "").trim().toUpperCase() === pat);
@@ -591,7 +1289,6 @@ function validateCodes() {
     dupBox.style.display = "block";
     patWarnBox.style.display = "none";
     btnSave.disabled = true;
-    playBeep(220, 280);
   } else {
     dupBox.style.display = "none";
     btnSave.disabled = false;
@@ -625,7 +1322,6 @@ function closeSavedModal() {
   if (modal) modal.style.display = "none";
 }
 
-// ABRIR MODAL DE EDICIÓN PARA UN REGISTRO EXISTENTE
 function openEditModal(id) {
   const rec = getMergedLiveRecords().find(r => Number(r.id) === Number(id));
   if (!rec) {
@@ -687,7 +1383,6 @@ async function submitEditRecord() {
     if (out.result === "not_found") {
       alert("⚠️ No se encontró ese ID en Excel para editar.");
     } else {
-      // Actualiza memoria local de inmediato
       cloudRecords = cloudRecords.map(r => Number(r.id) === id ? { ...r, ...updated } : r);
       sessionRecords = sessionRecords.map(r => Number(r.id) === id ? { ...r, ...updated } : r);
       localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
@@ -728,9 +1423,9 @@ async function openCamera(field, mode) {
     snapBtn.style.display = "flex";
     actionsDiv.style.gridTemplateColumns = "1fr 1fr";
     document.getElementById("cam-title").textContent =
-      `📸 FOTO 360° → ${field === 'patrimonial' ? 'PATRIMONIAL (5-2 DÍGITOS)' : 'SERIE + DATOS'}`;
+      `📸 FOTO → ${field === 'patrimonial' ? 'CÓDIGO PATRIMONIAL' : 'SERIE + DATOS'}`;
     document.getElementById("cam-hint").textContent =
-      "Toma la foto desde cualquier ángulo (vertical, horizontal o invertido).";
+      "Enfoca con claridad la etiqueta o código y presiona Tomar Foto.";
   } else if (mode === "barcode") {
     guideBar.style.display = "block";
     videoWrap.classList.add("scan-border");
@@ -758,8 +1453,8 @@ async function openCamera(field, mode) {
     mediaStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: "environment",
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
         focusMode: { ideal: "continuous" }
       }
     });
@@ -917,17 +1612,28 @@ function closeCamera() {
 function captureFrameForOCR() {
   const video = document.getElementById("cam-video");
   const canvas = document.getElementById("ocr-canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0);
+
+  // Escala óptima (máx 1150px) para duplicar velocidad de OCR sin perder nitidez
+  const maxDim = 1150;
+  let w = video.videoWidth;
+  let h = video.videoHeight;
+  if (w > maxDim || h > maxDim) {
+    const ratio = Math.min(maxDim / w, maxDim / h);
+    w = Math.round(w * ratio);
+    h = Math.round(h * ratio);
+  }
+
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d").drawImage(video, 0, 0, w, h);
 
   playBeep(750, 90);
   const target = activeField;
   closeCamera();
-  runMultiAngleOCR(canvas, target);
+  runFastSmartOCR(canvas, target);
 }
 
-function rotateCanvas(src, deg) {
+function rotateCanvas(src, deg, highContrastMode) {
   const c = document.createElement("canvas");
   const rad = (deg * Math.PI) / 180;
   if (deg === 90 || deg === 270) {
@@ -938,24 +1644,31 @@ function rotateCanvas(src, deg) {
     c.height = src.height;
   }
   const ctx = c.getContext("2d");
-  ctx.filter = "contrast(135%) grayscale(100%)";
+  ctx.filter = highContrastMode ? "contrast(185%) grayscale(100%) brightness(105%)" : "contrast(140%) grayscale(100%)";
   ctx.translate(c.width / 2, c.height / 2);
   ctx.rotate(rad);
   ctx.drawImage(src, -src.width / 2, -src.height / 2);
   return c;
 }
 
-async function runMultiAngleOCR(sourceCanvas, targetField) {
+// DETECCIÓN RÁPIDA Y LIMPIA (SIN MOSTRAR GRADOS AL USUARIO)
+async function runFastSmartOCR(sourceCanvas, targetField) {
   const ocrBox = document.getElementById("alert-ocr");
-  const angles = [0, 270, 90, 180];
+  ocrBox.textContent = targetField === "serie"
+    ? "⏳ Analizando y detectando serie..."
+    : "⏳ Analizando y detectando código patrimonial...";
+  ocrBox.style.display = "block";
+
+  // Orden inteligente: primero posición normal (0°), luego verticales (270°, 90°)
+  const angles = [0, 270, 90];
   let result = { found: false };
 
   try {
+    const worker = await getFastOcrWorker();
+
     for (const deg of angles) {
-      ocrBox.textContent = `⏳ Analizando foto en ángulo ${deg}° (${targetField === 'serie' ? 'Serie + Equipo/Modelo' : 'Patrimonial 5-2 dígitos'})...`;
-      ocrBox.style.display = "block";
-      const rotated = rotateCanvas(sourceCanvas, deg);
-      const attempt = await extractAllFromPhoto(rotated, targetField);
+      const rotated = rotateCanvas(sourceCanvas, deg, targetField === "patrimonial");
+      const attempt = await extractAllFromPhoto(rotated, targetField, worker);
       if (attempt.found && (attempt.serie || attempt.patrimonial)) {
         result = attempt;
         break;
@@ -993,11 +1706,11 @@ async function runMultiAngleOCR(sourceCanvas, targetField) {
 
     if (result.found) {
       playBeep(950, 140);
-      ocrBox.textContent = `✅ Capturado: ${result.summary}`;
+      ocrBox.textContent = `✅ Detectado: ${result.summary}`;
     } else {
       ocrBox.textContent = targetField === "serie"
-        ? `⚠️ No se halló serie clara en ningún ángulo. Acerca la cámara o usa 🔦 Linterna.`
-        : `⚠️ No se halló código patrimonial de 5-2 dígitos. Si no tiene, toca "SIN CODIGO".`;
+        ? `⚠️ No se detectó serie clara. Acerca un poco más la cámara o enciende la 🔦 Linterna.`
+        : `⚠️ No se detectó código patrimonial de 5-2 dígitos. Digítalo o toca "SIN CODIGO".`;
     }
   } catch (e) {
     ocrBox.textContent = "❌ Error al analizar la imagen.";
@@ -1013,18 +1726,20 @@ function isValidSerialCandidate(code) {
   return true;
 }
 
-async function extractAllFromPhoto(canvas, targetField) {
-  const res = await Tesseract.recognize(canvas, "eng+spa");
+async function extractAllFromPhoto(canvas, targetField, worker) {
+  const res = await worker.recognize(canvas);
   const rawText = res.data.text.toUpperCase();
   const lines = rawText.split(/\n+/).map(l => l.trim()).filter(Boolean);
 
   if (targetField === "patrimonial") {
     const normalizedForDigits = rawText
-      .replace(/[OQ]/g, "0")
-      .replace(/[IL|]/g, "1")
-      .replace(/\bS(?=\d{4}[-–—.·•\s])/g, "5");
+      .replace(/[OQCD]/g, "0")
+      .replace(/[IL|!]/g, "1")
+      .replace(/\bZ(?=\d{4})/g, "2")
+      .replace(/\bS(?=\d{4})/g, "5")
+      .replace(/\bB(?=\d{4})/g, "8");
 
-    const patMatch = normalizedForDigits.match(/\b\d{5}\s*[-–—.·•]\s*\d{2}\b/);
+    const patMatch = normalizedForDigits.match(/\b\d{5}\s*[-–—.·•_]\s*\d{2}\b/);
     let equipo = "";
     let facultad = "";
 
@@ -1036,11 +1751,11 @@ async function extractAllFromPhoto(canvas, targetField) {
     else if (rawText.includes("TECLADO") || rawText.includes("KEYBOARD")) equipo = "TECLADO";
 
     if (/\bOTI\b/.test(rawText) || rawText.includes("TECNOLOGIAS DE LA INFORMACION")) {
-      facultad = "OFICINA CENTRAL DE INFORMATICA (OTI)";
+      facultad = "OFICINA DE TECNOLOGIAS DE LA INFORMACION (OTI)";
     }
 
     if (patMatch) {
-      const cleanPat = patMatch[0].replace(/\s+/g, "").replace(/[-–—.·•]/g, "-");
+      const cleanPat = patMatch[0].replace(/\s+/g, "").replace(/[-–—.·•_]/g, "-");
       return {
         found: true,
         patrimonial: cleanPat,
@@ -1081,10 +1796,7 @@ async function extractAllFromPhoto(canvas, targetField) {
     const tokens = rawText.split(/[\s\n:*]+/);
     for (const tk of tokens) {
       const cleanTk = tk.replace(/[^A-Z0-9-]/g, "");
-      if (
-        isValidSerialCandidate(cleanTk) &&
-        SERIES_PATTERNS.some(p => p.prefixes.some(pr => cleanTk.startsWith(pr)))
-      ) {
+      if (isValidSerialCandidate(cleanTk) && findBestSeriesRule(cleanTk)) {
         serie = cleanTk;
         break;
       }
@@ -1095,13 +1807,11 @@ async function extractAllFromPhoto(canvas, targetField) {
   if (serie.startsWith("Y9-")) serie = "V9-" + serie.slice(3);
 
   if (serie) {
-    for (const rule of SERIES_PATTERNS) {
-      if (rule.prefixes.some(pref => serie.startsWith(pref))) {
-        equipo = rule.equipo;
-        marca = rule.marca;
-        modelo = rule.models[0];
-        break;
-      }
+    const rule = findBestSeriesRule(serie);
+    if (rule) {
+      equipo = rule.equipo;
+      marca = rule.marca;
+      modelo = rule.models[0];
     }
   }
 
@@ -1109,7 +1819,9 @@ async function extractAllFromPhoto(canvas, targetField) {
   else if (rawText.includes("SAMSUNG")) marca = "SAMSUNG";
   else if (rawText.includes("EPSON")) marca = "EPSON";
   else if (rawText.includes("FASE")) marca = "@FASE";
+  else if (rawText.includes("LEXMARK")) marca = "LEXMARK";
   else if (rawText.includes("RICOH")) marca = "RICOH";
+  else if (rawText.includes("BROTHER")) marca = "BROTHER";
   else if (rawText.includes("DELL")) marca = "DELL";
   else if (rawText.includes("HP ") || rawText.includes("HP INC") || rawText.includes("PRO SFF") || rawText.includes("ELITE SFF") || rawText.includes("PRODESK")) marca = "HP";
 
@@ -1126,6 +1838,8 @@ async function extractAllFromPhoto(canvas, targetField) {
     if (rawText.includes("MONITOR") || rawText.includes("DISPLAY") || rawText.includes("PANTALLA")) equipo = "MONITOR";
     else if (rawText.includes("DESKTOP") || rawText.includes("COMPUTER")) equipo = "CPU";
     else if (rawText.includes("UPS") || rawText.includes("ACUMULADOR")) equipo = "UPS";
+    else if (rawText.includes("ESTABILIZADOR")) equipo = "ESTABILIZADOR";
+    else if (rawText.includes("SCANNER") || rawText.includes("ESCANER")) equipo = "ESCANER";
     else if (rawText.includes("PRINTER") || rawText.includes("IMPRESORA")) equipo = "IMPRESORA";
     else if (rawText.includes("PROJECTOR") || rawText.includes("PROYECTOR")) equipo = "PROYECTOR";
     else if (rawText.includes("KEYBOARD") || rawText.includes("TECLADO")) equipo = "TECLADO";
@@ -1158,6 +1872,7 @@ async function syncCloud(manual) {
         (rec.serie && String(rec.serie).trim() !== "")
       );
       hasInitialCloudSync = true;
+      refreshDirectoryDatalists();
 
       if (offlineQueue.length === 0 && sessionRecords.length > 0) {
         const cloudIds = new Set(cloudRecords.map(x => Number(x.id)));
@@ -1212,7 +1927,7 @@ async function saveEquipment() {
   };
 
   const missing = [];
-  if (!rec.facultad) missing.push("FACULTAD / OFICINA");
+  if (!rec.facultad) missing.push("FACULTAD / DEPENDENCIA");
   if (!rec.area) missing.push("ÁREA / AMBIENTE");
   if (!rec.codPatrimonial) missing.push("CÓDIGO PATRIMONIAL (o toca SIN CODIGO)");
   if (!rec.serie) missing.push("NÚMERO DE SERIE (o toca SIN SERIE)");
@@ -1231,13 +1946,21 @@ async function saveEquipment() {
     return;
   }
 
+  if (!EMPTY_CODE_TOKENS.has(rec.serie)) {
+    const lenSpec = getExpectedLengthRangeForCurrentInput(rec.serie);
+    if (lenSpec && (rec.serie.length < lenSpec.min || rec.serie.length > lenSpec.max)) {
+      alert(`⛔ La Serie "${rec.serie}" tiene ${rec.serie.length} caracteres y para ${lenSpec.source} debe tener exactamente ${lenSpec.min === lenSpec.max ? lenSpec.min : `${lenSpec.min} a ${lenSpec.max}`} caracteres.`);
+      document.getElementById("serie").focus();
+      return;
+    }
+  }
+
   const btnSave = document.getElementById("btn-save");
   btnSave.disabled = true;
   btnSave.textContent = "⏳ GUARDANDO...";
 
   learnLocation(rec.facultad, rec.area);
 
-  // Optimistic UI: guarda al instante en memoria, muestra ventana emergente y limpia campos sin hacer esperar al usuario
   sessionRecords.unshift(rec);
   localStorage.setItem("unprg_session_v10", JSON.stringify(sessionRecords));
   renderLiveFeed();
@@ -1245,8 +1968,11 @@ async function saveEquipment() {
   playBeep(1150, 110);
 
   document.getElementById("cod-patrimonial").value = "";
-  document.getElementById("serie").value = "";
+  const serInp = document.getElementById("serie");
+  serInp.value = "";
+  serInp.removeAttribute("maxlength");
   document.getElementById("serie-prefix-chips").innerHTML = "";
+  document.getElementById("serie-pattern-tip").style.display = "none";
   document.getElementById("alert-auto").style.display = "none";
   document.getElementById("alert-ocr").style.display = "none";
   document.getElementById("alert-pat-warn").style.display = "none";
