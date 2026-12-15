@@ -1659,7 +1659,6 @@ async function runFastSmartOCR(sourceCanvas, targetField) {
     : "⏳ Analizando y detectando código patrimonial...";
   ocrBox.style.display = "block";
 
-  // Orden inteligente: primero posición normal (0°), luego verticales (270°, 90°)
   const angles = [0, 270, 90];
   let result = { found: false };
 
