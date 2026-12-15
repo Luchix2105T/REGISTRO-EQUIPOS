@@ -4,74 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventario Patrimonial TI - UNPRG</title>
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=17" />
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <style>
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.85);
-      z-index: 9999;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-card {
-      background: #1e293b;
-      border: 1px solid #38bdf8;
-      border-radius: 14px;
-      padding: 20px;
-      width: 100%;
-      max-width: 440px;
-      color: #f8fafc;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-    }
-    .modal-card h3 {
-      margin: 0 0 10px 0;
-      font-size: 1.1rem;
-      color: #38bdf8;
-    }
-    .modal-card label {
-      display: block;
-      font-size: 0.75rem;
-      color: #94a3b8;
-      margin-top: 8px;
-      margin-bottom: 3px;
-    }
-    .modal-card input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 0.9rem;
-    }
-    .toast-saved-card {
-      background: #064e3b;
-      border: 2px solid #10b981;
-      border-radius: 16px;
-      padding: 22px 20px;
-      width: 100%;
-      max-width: 360px;
-      text-align: center;
-      color: #ecfdf5;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7);
-    }
-    .btn-edit-row {
-      background: #0284c7;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-  </style>
 </head>
 <body>
 
@@ -133,23 +68,23 @@
       ⏳ Subir Pendientes sin Señal (<span id="offline-num">0</span>)
     </button>
 
-    <!-- 1. UBICACIÓN EN LOTE CON AUTOAPRENDIZAJE -->
+    <!-- 1. UBICACIÓN OFICIAL UNPRG + ESCRITURA LIBRE -->
     <div class="card">
       <div class="block-header">
-        <span>📍 1. Ubicación (Obligatorio)</span>
+        <span>📍 1. Ubicación (Lista Oficial o Escritura Libre) *</span>
         <label class="checkbox-inline">
           <input type="checkbox" id="lock-loc" checked /> Fijar Ubicación
         </label>
       </div>
       <div class="grid-2">
         <div>
-          <label for="facultad">FACULTAD / OFICINA *</label>
-          <input type="text" id="facultad" list="facultades-list" placeholder="Ej. FIZ, FCCBB, OTI..." oninput="onFacultadChange()" />
+          <label for="facultad">FACULTAD / DEPENDENCIA *</label>
+          <input type="text" id="facultad" list="facultades-list" placeholder="Elige o escribe libremente..." oninput="onFacultadChange()" />
           <datalist id="facultades-list"></datalist>
         </div>
         <div>
-          <label for="area">ÁREA / AMBIENTE *</label>
-          <input type="text" id="area" list="areas-list" placeholder="Ej. SALA DE LECTURA" />
+          <label for="area">ÁREA / OFICINA / AMBIENTE *</label>
+          <input type="text" id="area" list="areas-list" placeholder="Elige o escribe libremente..." />
           <datalist id="areas-list"></datalist>
         </div>
       </div>
@@ -183,12 +118,12 @@
           📱 QR Pat.
         </button>
         <button type="button" class="btn btn-purple" onclick="openCamera('patrimonial', 'photo')">
-          📸 Foto 360° Pat.
+          📸 Foto Pat.
         </button>
       </div>
     </div>
 
-    <!-- 3. BLOQUE NÚMERO DE SERIE -->
+    <!-- 3. BLOQUE NÚMERO DE SERIE + PLANTILLAS DE ESCRITURA RÁPIDA -->
     <div class="field-block">
       <div class="block-header">
         <span>🔍 3. Número de Serie *</span>
@@ -198,7 +133,7 @@
         <input
           type="text"
           id="serie"
-          placeholder="Ej. MXL8351..., 0WUX..., 4CE526D..."
+          placeholder="Escribe raíz (ej. MXL835, 4CE513, 0WUX, 55F04)..."
           oninput="onSerieInput()"
         />
         <button type="button" class="btn btn-sm" style="white-space:nowrap; background:#334155; color:#7dd3fc; border:1px solid #38bdf8; padding:11px 10px;" onclick="setSinSerie()">
@@ -206,6 +141,7 @@
         </button>
       </div>
       <div class="chips" id="serie-prefix-chips"></div>
+      <div id="serie-pattern-tip" class="pattern-tip-box"></div>
       <div class="grid-3">
         <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">
           📊 Barras Serie
@@ -214,7 +150,7 @@
           📱 QR Serie
         </button>
         <button type="button" class="btn btn-purple" onclick="openCamera('serie', 'photo')">
-          📸 Foto 360° Serie
+          📸 Foto Serie
         </button>
       </div>
     </div>
@@ -241,9 +177,11 @@
         <span class="chip" onclick="setEquipo('UPS')">UPS</span>
         <span class="chip" onclick="setEquipo('IMPRESORA')">IMPRESORA</span>
         <span class="chip" onclick="setEquipo('PROYECTOR')">PROYECTOR</span>
-        <span class="chip" onclick="setEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
+        <span class="chip" onclick="setEquipo('ESCANER')">ESCANER</span>
+        <span class="chip" onclick="setEquipo('ESTABILIZADOR')">ESTABILIZADOR</span>
         <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
         <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
+        <span class="chip" onclick="setEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
       </div>
       <input type="text" id="equipo" placeholder="EQUIPO *" oninput="updateHelperChips()" />
 
@@ -252,10 +190,12 @@
         <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
         <span class="chip chip-sub" onclick="setMarca('SAMSUNG')">SAMSUNG</span>
         <span class="chip chip-sub" onclick="setMarca('LENOVO')">LENOVO</span>
+        <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
         <span class="chip chip-sub" onclick="setMarca('EPSON')">EPSON</span>
         <span class="chip chip-sub" onclick="setMarca('@FASE')">@FASE</span>
-        <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
+        <span class="chip chip-sub" onclick="setMarca('LEXMARK')">LEXMARK</span>
         <span class="chip chip-sub" onclick="setMarca('RICOH')">RICOH</span>
+        <span class="chip chip-sub" onclick="setMarca('BROTHER')">BROTHER</span>
       </div>
       <input type="text" id="marca" placeholder="MARCA *" oninput="updateHelperChips()" />
 
@@ -353,7 +293,7 @@
 
       <div class="grid-2">
         <div>
-          <label for="edit-facultad">FACULTAD / OFICINA *</label>
+          <label for="edit-facultad">FACULTAD / DEPENDENCIA *</label>
           <input type="text" id="edit-facultad" list="facultades-list" />
         </div>
         <div>
@@ -419,7 +359,7 @@
     
     <div class="cam-actions" id="cam-actions">
       <button type="button" class="btn btn-purple" id="btn-snap-ocr" onclick="captureFrameForOCR()">
-        📸 Tomar Foto (Lee 0°/90°/180°/270°)
+        📸 Tomar Foto y Detectar
       </button>
       <button type="button" class="btn btn-red" id="btn-close-cam" onclick="closeCamera()">✖ Cerrar</button>
     </div>
@@ -465,6 +405,6 @@
       }
     }
   </script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
