@@ -5,6 +5,9 @@ const AUTHORIZED_USERS = {
   "DAMIAN": "DAMIAN@",
   "ANGELES": "ANGELES@",
   "FERNANDO": "FERNANDO@"
+  "ERICK": "ERICK@"
+  "LORENZO": "LORENZO@"
+  "BENJAMIN": "BENJAMIN@"
 };
 
 const EMPTY_CODE_TOKENS = new Set([
