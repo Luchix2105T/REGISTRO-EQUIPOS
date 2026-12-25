@@ -248,6 +248,7 @@ const FORBIDDEN_SERIAL_WORDS = new Set([
 ]);
 
 let learnedDirectory = JSON.parse(localStorage.getItem("unprg_learned_dir_v10") || "{}");
+let learnedSeries = JSON.parse(localStorage.getItem("unprg_learned_series_v18") || "{}");
 let currentUser = localStorage.getItem("unprg_active_user_v10") || "";
 let currentRole = localStorage.getItem("unprg_active_role_v18") || "editor";
 let sessionRecords = JSON.parse(localStorage.getItem("unprg_session_v10") || "[]");
@@ -397,7 +398,8 @@ window.onload = () => {
   }
 
   refreshDirectoryDatalists();
-  document.getElementById("facultad").value = "FIZ";
+  // Campo vacío al iniciar para que Chrome despliegue todas las facultades al escribir "FI"
+  document.getElementById("facultad").value = "";
   onFacultadChange();
   updateHelperChips();
   renderRecentScans();
@@ -435,6 +437,15 @@ function learnLocation(facultad, area) {
     localStorage.setItem("unprg_learned_dir_v10", JSON.stringify(learnedDirectory));
     refreshDirectoryDatalists();
   }
+}
+
+// APRENDIZAJE AUTOMÁTICO DE SERIES NUEVAS (deja libres las 2 últimas cifras)
+function learnSeriesPattern(serie, equipo, marca, modelo) {
+  if (!serie || EMPTY_CODE_TOKENS.has(serie) || serie.length < 5 || !equipo || !modelo) return;
+  const prefix = serie.slice(0, -2);
+  if (prefix.length < 4) return;
+  learnedSeries[prefix] = { equipo, marca, modelo };
+  localStorage.setItem("unprg_learned_series_v18", JSON.stringify(learnedSeries));
 }
 
 function refreshDirectoryDatalists() {
@@ -533,8 +544,7 @@ function setSinSerie() {
   const inp = document.getElementById("serie");
   inp.removeAttribute("maxlength");
   inp.value = "SIN SERIE";
-  document.getElementById("serie-prefix-chips").innerHTML = "";
-  document.getElementById("serie-pattern-tip").style.display = "none";
+  clearSerieHints();
   document.getElementById("serie-length-hint").textContent = "Sin número de serie";
   validateCodes();
   playBeep(880, 80);
@@ -584,9 +594,27 @@ function findBestSeriesRule(cleanSerial) {
   return bestRule;
 }
 
+function clearSerieHints() {
+  const chipsEl = document.getElementById("serie-prefix-chips");
+  const tipEl = document.getElementById("serie-pattern-tip");
+  if (chipsEl) chipsEl.innerHTML = "";
+  if (tipEl) {
+    tipEl.style.display = "none";
+    tipEl.textContent = "";
+  }
+}
+
+function applySeriePrefix(pref) {
+  const inp = document.getElementById("serie");
+  inp.value = pref;
+  inp.focus();
+  onSerieInput();
+}
+
 function onSerieInput() {
   const inp = document.getElementById("serie");
   let clean = sanitizeCode(inp.value);
+
   if (clean.startsWith("OWUX")) clean = "0WUX" + clean.slice(4);
   else if (clean.startsWith("Y9-")) clean = "V9-" + clean.slice(3);
 
@@ -598,14 +626,74 @@ function onSerieInput() {
   if (inp.value !== clean) inp.value = clean;
 
   const autoBox = document.getElementById("alert-auto");
+  const chipsEl = document.getElementById("serie-prefix-chips");
+  const tipEl = document.getElementById("serie-pattern-tip");
   autoBox.style.display = "none";
-  if (!EMPTY_CODE_TOKENS.has(clean) && matchedRule && !document.getElementById("lock-equipment").checked) {
-    setEquipo(matchedRule.equipo);
-    setMarca(matchedRule.marca);
-    document.getElementById("modelo").value = matchedRule.models[0];
-    autoBox.textContent = `✨ Patrón: ${matchedRule.equipo} ${matchedRule.marca} → ${matchedRule.models[0]}`;
-    autoBox.style.display = "block";
+  clearSerieHints();
+
+  if (!EMPTY_CODE_TOKENS.has(clean) && clean.length >= 1) {
+    const possibleRules = SERIES_PATTERNS.filter(rule =>
+      rule.prefixes.some(p => p.startsWith(clean) || clean.startsWith(p))
+    );
+
+    const suggested = new Set();
+    possibleRules.forEach(r => {
+      (r.suggestPrefixes || []).forEach(sp => {
+        if (sp.startsWith(clean) || clean.startsWith(sp) || sp.length >= clean.length) {
+          suggested.add(sp);
+        }
+      });
+    });
+
+    // Incluir prefijos aprendidos de series nuevas
+    Object.keys(learnedSeries).forEach(pref => {
+      if (pref.startsWith(clean) || clean.startsWith(pref)) {
+        suggested.add(pref);
+      }
+    });
+
+    if (chipsEl && suggested.size > 0) {
+      chipsEl.innerHTML = Array.from(suggested).slice(0, 6).map(sp =>
+        `<span class="chip chip-serie" onclick="applySeriePrefix('${sp}')">${sp}</span>`
+      ).join("");
+    }
+
+    if (matchedRule) {
+      const unicoModelo = matchedRule.models[0];
+      if (tipEl) {
+        tipEl.style.display = "block";
+        tipEl.innerHTML = `💡 Formato: <b>${matchedRule.templateHint}</b> (${matchedRule.expectedLen}) → Modelo único: <b>${unicoModelo}</b>`;
+      }
+
+      if (!document.getElementById("lock-equipment").checked) {
+        setEquipo(matchedRule.equipo);
+        setMarca(matchedRule.marca);
+        document.getElementById("modelo").value = unicoModelo;
+        autoBox.textContent = `✨ Patrón detectado: ${matchedRule.equipo} ${matchedRule.marca} → ${unicoModelo}`;
+        autoBox.style.display = "block";
+      }
+    } else {
+      const learnedKey = Object.keys(learnedSeries)
+        .filter(p => clean.startsWith(p))
+        .sort((a, b) => b.length - a.length)[0];
+
+      if (learnedKey) {
+        const info = learnedSeries[learnedKey];
+        if (tipEl) {
+          tipEl.style.display = "block";
+          tipEl.innerHTML = `🧠 Serie aprendida: <b>${learnedKey} + [2 últ. cifras]</b> → Modelo: <b>${info.modelo}</b>`;
+        }
+        if (!document.getElementById("lock-equipment").checked) {
+          setEquipo(info.equipo);
+          setMarca(info.marca);
+          document.getElementById("modelo").value = info.modelo;
+          autoBox.textContent = `🧠 Recordado: ${info.equipo} ${info.marca} → ${info.modelo}`;
+          autoBox.style.display = "block";
+        }
+      }
+    }
   }
+
   updateSerieLengthHint();
   validateCodes();
 }
@@ -1210,6 +1298,7 @@ async function saveEquipment() {
   btnSave.textContent = "⏳ GUARDANDO...";
 
   learnLocation(rec.facultad, rec.area);
+  learnSeriesPattern(rec.serie, rec.equipo, rec.marca, rec.modelo);
   lastSavedRecord = rec;
   localStorage.setItem("unprg_last_saved_v18", JSON.stringify(lastSavedRecord));
 
@@ -1223,6 +1312,7 @@ async function saveEquipment() {
   const serInp = document.getElementById("serie");
   serInp.value = "";
   serInp.removeAttribute("maxlength");
+  clearSerieHints();
   document.getElementById("observacion").value = "";
   document.getElementById("alert-auto").style.display = "none";
   document.getElementById("alert-ocr").style.display = "none";
