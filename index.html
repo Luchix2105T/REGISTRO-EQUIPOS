@@ -1,10 +1,12 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0ea5e9" />
   <title>Inventario Patrimonial TI - UNPRG</title>
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css?v=18" />
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -18,17 +20,8 @@
         Selecciona tu usuario e ingresa tu contraseña personal autorizada
       </p>
 
-      <div class="user-pills">
-        <button type="button" class="user-pill" data-user="LUIS" onclick="pickUser('LUIS', this)">👤 LUIS</button>
-        <button type="button" class="user-pill" data-user="DAMIAN" onclick="pickUser('DAMIAN', this)">👤 DAMIAN</button>
-        <button type="button" class="user-pill" data-user="ANGELES" onclick="pickUser('ANGELES', this)">👤 ANGELES</button>
-        <button type="button" class="user-pill" data-user="FERNANDO" onclick="pickUser('FERNANDO', this)">👤 FERNANDO</button>
-        <button type="button" class="user-pill" data-user="ERICK" onclick="pickUser('ERICK', this)">👤 ERICK</button>
-        <button type="button" class="user-pill" data-user="LORENZO" onclick="pickUser('LORENZO', this)">👤 LORENZO</button>
-        <button type="button" class="user-pill" data-user="BENJAMIN" onclick="pickUser('BENJAMIN', this)">👤 BENJAMIN</button>
-        <button type="button" class="user-pill" data-user="JOHAN" onclick="pickUser('JOHAN', this)">👤 JOHAN</button>
-        <button type="button" class="user-pill" data-user="JEANCARLOS" onclick="pickUser('JEANCARLOS', this)">👤 JEANCARLOS</button>
-      </div>
+      <!-- Botones generados dinámicamente desde Código.gs / app.js -->
+      <div class="user-pills" id="user-pills-container"></div>
 
       <label for="login-user">USUARIO</label>
       <input type="text" id="login-user" placeholder="Selecciona tu usuario arriba" autocomplete="username" />
@@ -50,8 +43,13 @@
       <div id="login-error" class="alert alert-err"></div>
       <div id="script-status" class="script-check-msg">⏳ Verificando sistema...</div>
 
-      <button type="button" class="btn btn-green" onclick="handleLoginClick()">🚀 INGRESAR AL SISTEMA</button>
+      <button type="button" id="btn-login" class="btn btn-green" onclick="handleLoginClick()">🚀 INGRESAR AL SISTEMA</button>
     </div>
+  </div>
+
+  <!-- BARRA FIJA DE REGISTROS PENDIENTES OFFLINE -->
+  <div id="offline-sticky-bar" class="offline-sticky" onclick="flushOffline()">
+    <span>⚠️ Tienes <b id="offline-num">0</b> registro(s) pendientes sin señal — Se subirán automáticamente al volver el internet (o toca aquí).</span>
   </div>
 
   <div class="container">
@@ -69,155 +67,181 @@
       </div>
     </header>
 
-    <button type="button" id="btn-offline" class="btn btn-amber offline-banner" onclick="flushOffline()">
-      ⏳ Subir Pendientes sin Señal (<span id="offline-num">0</span>)
-    </button>
+    <!-- AVISO DE MODO AUDITORÍA (SOLO LECTURA) -->
+    <div id="readonly-banner" class="alert alert-info" style="display:none; text-align:center;">
+      👁️ <b>MODO AUDITORÍA (SOLO LECTURA)</b> — Puedes ver el avance en tiempo real, filtrar, ver resúmenes y exportar CSV.
+    </div>
 
-    <!-- 1. UBICACIÓN OFICIAL UNPRG + ESCRITURA LIBRE -->
-    <div class="card">
-      <div class="block-header">
-        <span>📍 1. Ubicación (Lista Oficial o Escritura Libre) *</span>
-        <label class="checkbox-inline">
-          <input type="checkbox" id="lock-loc" checked /> Fijar Ubicación
+    <!-- CONTENEDOR DEL FORMULARIO (SE OCULTA EN MODO SOLO LECTURA) -->
+    <div id="form-section">
+
+      <!-- BARRA DE ACCIONES RÁPIDAS: MODO LOTE + COPIAR ÚLTIMO -->
+      <div class="quick-toolbar">
+        <label class="toggle-chip" title="Al completar Patrimonial y Serie válidos, se guarda automáticamente">
+          <input type="checkbox" id="batch-mode" onchange="onBatchModeToggle()" /> ⚡ Modo Lote (Auto-guardar)
         </label>
+        <button type="button" class="btn btn-sm btn-copy-last" onclick="copyLastRecord()">
+          📋 Copiar Último Registro
+        </button>
       </div>
-      <div class="grid-2">
-        <div>
-          <label for="facultad">FACULTAD / DEPENDENCIA *</label>
-          <input type="text" id="facultad" list="facultades-list" placeholder="Elige o escribe libremente..." oninput="onFacultadChange()" />
-          <datalist id="facultades-list"></datalist>
+
+      <!-- HISTORIAL DE ÚLTIMOS 3 CÓDIGOS ESCANEADOS -->
+      <div id="recent-scans-bar" class="recent-scans-bar" style="display:none;">
+        <span>🕘 Últimos escaneados:</span>
+        <div id="recent-scans-list" class="recent-scans-list"></div>
+      </div>
+
+      <!-- 1. UBICACIÓN OFICIAL UNPRG + ESCRITURA LIBRE -->
+      <div class="card">
+        <div class="block-header">
+          <span>📍 1. Ubicación (Lista Oficial o Escritura Libre) *</span>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="lock-loc" checked /> Fijar Ubicación
+          </label>
         </div>
-        <div>
-          <label for="area">ÁREA / OFICINA / AMBIENTE *</label>
-          <input type="text" id="area" list="areas-list" placeholder="Elige o escribe libremente..." />
-          <datalist id="areas-list"></datalist>
+        <div class="grid-2">
+          <div>
+            <label for="facultad">FACULTAD / DEPENDENCIA *</label>
+            <input type="text" id="facultad" list="facultades-list" placeholder="Elige o escribe libremente..." oninput="onFacultadChange()" />
+            <datalist id="facultades-list"></datalist>
+          </div>
+          <div>
+            <label for="area">ÁREA / OFICINA / AMBIENTE *</label>
+            <input type="text" id="area" list="areas-list" placeholder="Elige o escribe libremente..." />
+            <datalist id="areas-list"></datalist>
+          </div>
         </div>
       </div>
+
+      <!-- 2. BLOQUE CÓDIGO PATRIMONIAL -->
+      <div class="field-block">
+        <div class="block-header">
+          <span>🏷️ 2. Código Patrimonial (5 dígitos - 2 dígitos) *</span>
+          <span class="id-counter">ID #<span id="id-display">408</span></span>
+        </div>
+        <input type="hidden" id="id-equipo" value="408" />
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input
+            type="text"
+            id="cod-patrimonial"
+            maxlength="10"
+            inputmode="numeric"
+            placeholder="00000-00 (Ej. 77797-18)"
+            oninput="onPatrimonialInput()"
+          />
+          <button type="button" class="btn btn-sm" style="white-space:nowrap; background:#334155; color:#fde047; border:1px solid #facc15; padding:11px 10px;" onclick="setSinCodigoPat()">
+            🚫 SIN CODIGO
+          </button>
+        </div>
+        <div class="grid-4-cam">
+          <button type="button" class="btn btn-amber" onclick="openCamera('patrimonial', 'barcode')">📊 Barras</button>
+          <button type="button" class="btn btn-cyan" onclick="openCamera('patrimonial', 'qr')">📱 QR</button>
+          <button type="button" class="btn btn-purple" onclick="openCamera('patrimonial', 'photo')">📸 Foto</button>
+          <button type="button" class="btn btn-gallery" onclick="openGalleryPicker('patrimonial')">🖼️ Galería</button>
+        </div>
+      </div>
+
+      <!-- 3. BLOQUE NÚMERO DE SERIE + PLANTILLAS DE ESCRITURA RÁPIDA -->
+      <div class="field-block">
+        <div class="block-header">
+          <span>🔍 3. Número de Serie *</span>
+          <span class="auto-tag" id="serie-length-hint">Longitud libre según modelo</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input
+            type="text"
+            id="serie"
+            placeholder="Escribe raíz (ej. MXL835, 4CE513, 0WUX, 55F04)..."
+            oninput="onSerieInput()"
+          />
+          <button type="button" class="btn btn-sm" style="white-space:nowrap; background:#334155; color:#7dd3fc; border:1px solid #38bdf8; padding:11px 10px;" onclick="setSinSerie()">
+            🚫 SIN SERIE
+          </button>
+        </div>
+        <div class="chips" id="serie-prefix-chips"></div>
+        <div id="serie-pattern-tip" class="pattern-tip-box"></div>
+        <div class="grid-4-cam">
+          <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">📊 Barras</button>
+          <button type="button" class="btn btn-cyan" onclick="openCamera('serie', 'qr')">📱 QR</button>
+          <button type="button" class="btn btn-purple" onclick="openCamera('serie', 'photo')">📸 Foto</button>
+          <button type="button" class="btn btn-gallery" onclick="openGalleryPicker('serie')">🖼️ Galería</button>
+        </div>
+      </div>
+
+      <!-- ALERTAS -->
+      <div id="alert-dup" class="alert alert-err"></div>
+      <div id="alert-pat-warn" class="alert alert-warn"></div>
+      <div id="alert-auto" class="alert alert-ok"></div>
+      <div id="alert-ocr" class="alert alert-info"></div>
+
+      <!-- 4. DATOS DEL EQUIPO + ESTADO FÍSICO Y OBSERVACIÓN -->
+      <div class="card">
+        <div class="block-header">
+          <span>💻 4. Datos del Equipo (Todos obligatorios)</span>
+          <label class="checkbox-inline checkbox-yellow">
+            <input type="checkbox" id="lock-equipment" /> 🔁 Repetir Equipo/Modelo
+          </label>
+        </div>
+
+        <label for="equipo">TIPO DE EQUIPO * (Toque rápido o escriba):</label>
+        <div class="chips" id="equipo-chips">
+          <span class="chip" onclick="setEquipo('CPU')">CPU</span>
+          <span class="chip" onclick="setEquipo('MONITOR')">MONITOR</span>
+          <span class="chip" onclick="setEquipo('UPS')">UPS</span>
+          <span class="chip" onclick="setEquipo('IMPRESORA')">IMPRESORA</span>
+          <span class="chip" onclick="setEquipo('PROYECTOR')">PROYECTOR</span>
+          <span class="chip" onclick="setEquipo('ESCANER')">ESCANER</span>
+          <span class="chip" onclick="setEquipo('ESTABILIZADOR')">ESTABILIZADOR</span>
+          <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
+          <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
+          <span class="chip" onclick="setEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
+        </div>
+        <input type="text" id="equipo" placeholder="EQUIPO *" oninput="updateHelperChips()" />
+
+        <label for="marca">MARCA * (Toque rápido o edite):</label>
+        <div class="chips" id="marca-chips">
+          <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
+          <span class="chip chip-sub" onclick="setMarca('SAMSUNG')">SAMSUNG</span>
+          <span class="chip chip-sub" onclick="setMarca('LENOVO')">LENOVO</span>
+          <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
+          <span class="chip chip-sub" onclick="setMarca('EPSON')">EPSON</span>
+          <span class="chip chip-sub" onclick="setMarca('@FASE')">@FASE</span>
+          <span class="chip chip-sub" onclick="setMarca('LEXMARK')">LEXMARK</span>
+          <span class="chip chip-sub" onclick="setMarca('RICOH')">RICOH</span>
+          <span class="chip chip-sub" onclick="setMarca('BROTHER')">BROTHER</span>
+        </div>
+        <input type="text" id="marca" placeholder="MARCA *" oninput="updateHelperChips()" />
+
+        <label for="modelo">MODELO * (Sugerencias según equipo/marca, editable):</label>
+        <div class="chips" id="modelo-chips"></div>
+        <input type="text" id="modelo" placeholder="MODELO *" oninput="updateSerieLengthHint()" />
+
+        <!-- ESTADO FÍSICO Y OBSERVACIÓN (OPCIONAL) -->
+        <label>ESTADO FÍSICO (Opcional):</label>
+        <div class="chips" id="estado-chips">
+          <span class="chip chip-estado active" onclick="setEstadoFisico('OPERATIVO')">OPERATIVO</span>
+          <span class="chip chip-estado" onclick="setEstadoFisico('MALOGRADO')">MALOGRADO</span>
+          <span class="chip chip-estado" onclick="setEstadoFisico('EN REPARACION')">EN REPARACIÓN</span>
+          <span class="chip chip-estado" onclick="setEstadoFisico('BAJA')">BAJA</span>
+          <span class="chip chip-estado" onclick="setEstadoFisico('SIN ETIQUETA')">SIN ETIQUETA</span>
+        </div>
+        <input type="hidden" id="estado-fisico" value="OPERATIVO" />
+
+        <label for="observacion">OBSERVACIÓN (Opcional):</label>
+        <input type="text" id="observacion" placeholder="Ej. pantalla rayada, sin cable de poder, falta tapa..." />
+
+        <button type="button" id="btn-save" class="btn btn-green" onclick="saveEquipment()">
+          💾 GUARDAR EN EXCEL COMPARTIDO
+        </button>
+      </div>
     </div>
 
-    <!-- 2. BLOQUE CÓDIGO PATRIMONIAL -->
-    <div class="field-block">
-      <div class="block-header">
-        <span>🏷️ 2. Código Patrimonial (5 dígitos - 2 dígitos) *</span>
-        <span class="id-counter">ID #<span id="id-display">408</span></span>
-      </div>
-      <input type="hidden" id="id-equipo" value="408" />
-      <div style="display:flex; gap:6px; align-items:center;">
-        <input
-          type="text"
-          id="cod-patrimonial"
-          maxlength="10"
-          inputmode="numeric"
-          placeholder="00000-00 (Ej. 77797-18)"
-          oninput="onPatrimonialInput()"
-        />
-        <button type="button" class="btn btn-sm" style="white-space:nowrap; background:#334155; color:#fde047; border:1px solid #facc15; padding:11px 10px;" onclick="setSinCodigoPat()">
-          🚫 SIN CODIGO
-        </button>
-      </div>
-      <div class="grid-3">
-        <button type="button" class="btn btn-amber" onclick="openCamera('patrimonial', 'barcode')">
-          📊 Barras Pat.
-        </button>
-        <button type="button" class="btn btn-cyan" onclick="openCamera('patrimonial', 'qr')">
-          📱 QR Pat.
-        </button>
-        <button type="button" class="btn btn-purple" onclick="openCamera('patrimonial', 'photo')">
-          📸 Foto Pat.
-        </button>
-      </div>
-    </div>
-
-    <!-- 3. BLOQUE NÚMERO DE SERIE + PLANTILLAS DE ESCRITURA RÁPIDA -->
-    <div class="field-block">
-      <div class="block-header">
-        <span>🔍 3. Número de Serie *</span>
-        <span class="auto-tag" id="serie-length-hint">Longitud libre según modelo</span>
-      </div>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <input
-          type="text"
-          id="serie"
-          placeholder="Escribe raíz (ej. MXL835, 4CE513, 0WUX, 55F04)..."
-          oninput="onSerieInput()"
-        />
-        <button type="button" class="btn btn-sm" style="white-space:nowrap; background:#334155; color:#7dd3fc; border:1px solid #38bdf8; padding:11px 10px;" onclick="setSinSerie()">
-          🚫 SIN SERIE
-        </button>
-      </div>
-      <div class="chips" id="serie-prefix-chips"></div>
-      <div id="serie-pattern-tip" class="pattern-tip-box"></div>
-      <div class="grid-3">
-        <button type="button" class="btn btn-blue" onclick="openCamera('serie', 'barcode')">
-          📊 Barras Serie
-        </button>
-        <button type="button" class="btn btn-cyan" onclick="openCamera('serie', 'qr')">
-          📱 QR Serie
-        </button>
-        <button type="button" class="btn btn-purple" onclick="openCamera('serie', 'photo')">
-          📸 Foto Serie
-        </button>
-      </div>
-    </div>
-
-    <!-- ALERTAS -->
-    <div id="alert-dup" class="alert alert-err"></div>
-    <div id="alert-pat-warn" class="alert alert-warn"></div>
-    <div id="alert-auto" class="alert alert-ok"></div>
-    <div id="alert-ocr" class="alert alert-info"></div>
-
-    <!-- 4. DATOS DEL EQUIPO -->
-    <div class="card">
-      <div class="block-header">
-        <span>💻 4. Datos del Equipo (Todos obligatorios)</span>
-        <label class="checkbox-inline checkbox-yellow">
-          <input type="checkbox" id="lock-equipment" /> 🔁 Repetir Equipo/Modelo
-        </label>
-      </div>
-      
-      <label for="equipo">TIPO DE EQUIPO * (Toque rápido o escriba):</label>
-      <div class="chips" id="equipo-chips">
-        <span class="chip" onclick="setEquipo('CPU')">CPU</span>
-        <span class="chip" onclick="setEquipo('MONITOR')">MONITOR</span>
-        <span class="chip" onclick="setEquipo('UPS')">UPS</span>
-        <span class="chip" onclick="setEquipo('IMPRESORA')">IMPRESORA</span>
-        <span class="chip" onclick="setEquipo('PROYECTOR')">PROYECTOR</span>
-        <span class="chip" onclick="setEquipo('ESCANER')">ESCANER</span>
-        <span class="chip" onclick="setEquipo('ESTABILIZADOR')">ESTABILIZADOR</span>
-        <span class="chip" onclick="setEquipo('LAPTOP')">LAPTOP</span>
-        <span class="chip" onclick="setEquipo('TECLADO')">TECLADO</span>
-        <span class="chip" onclick="setEquipo('PANTALLA INTERACTIVA')">PANTALLA INTERACTIVA</span>
-      </div>
-      <input type="text" id="equipo" placeholder="EQUIPO *" oninput="updateHelperChips()" />
-
-      <label for="marca">MARCA * (Toque rápido o edite):</label>
-      <div class="chips" id="marca-chips">
-        <span class="chip chip-sub" onclick="setMarca('HP')">HP</span>
-        <span class="chip chip-sub" onclick="setMarca('SAMSUNG')">SAMSUNG</span>
-        <span class="chip chip-sub" onclick="setMarca('LENOVO')">LENOVO</span>
-        <span class="chip chip-sub" onclick="setMarca('DELL')">DELL</span>
-        <span class="chip chip-sub" onclick="setMarca('EPSON')">EPSON</span>
-        <span class="chip chip-sub" onclick="setMarca('@FASE')">@FASE</span>
-        <span class="chip chip-sub" onclick="setMarca('LEXMARK')">LEXMARK</span>
-        <span class="chip chip-sub" onclick="setMarca('RICOH')">RICOH</span>
-        <span class="chip chip-sub" onclick="setMarca('BROTHER')">BROTHER</span>
-      </div>
-      <input type="text" id="marca" placeholder="MARCA *" oninput="updateHelperChips()" />
-
-      <label for="modelo">MODELO * (Sugerencias según equipo/marca, editable):</label>
-      <div class="chips" id="modelo-chips"></div>
-      <input type="text" id="modelo" placeholder="MODELO *" oninput="updateSerieLengthHint()" />
-
-      <button type="button" id="btn-save" class="btn btn-green" onclick="saveEquipment()">
-        💾 GUARDAR EN EXCEL COMPARTIDO
-      </button>
-    </div>
-
-    <!-- 5. PROGRESO EN TIEMPO REAL COMPLETO + EDICIÓN -->
+    <!-- 5. PROGRESO EN TIEMPO REAL COMPLETO + RESUMEN + EDICIÓN/ELIMINACIÓN -->
     <div class="card">
       <div class="block-header">
         <span>🌐 Avance Completo en Tiempo Real</span>
         <div class="table-actions">
+          <button type="button" class="btn btn-sm btn-purple" onclick="openSummaryModal()">📊 Resumen</button>
           <button type="button" class="btn btn-sm" onclick="syncCloud(true)">🔄 Actualizar</button>
           <button type="button" class="btn btn-sm" onclick="downloadCSV()">⬇️ CSV</button>
         </div>
@@ -246,7 +270,7 @@
         type="text"
         id="search-live"
         class="search-input"
-        placeholder="🔎 Buscar en todos los registros (ID, Patrimonial, Serie, Equipo, Facultad, Área o Registrador)..."
+        placeholder="🔎 Buscar en todos los registros (ID, Patrimonial, Serie, Equipo, Facultad, Área, Estado o Registrador)..."
         oninput="renderLiveFeed()"
       />
 
@@ -265,18 +289,21 @@
               <th>Patrimonial</th>
               <th>Serie</th>
               <th>Facultad - Área</th>
-              <th>Acción</th>
+              <th id="th-action">Acción</th>
             </tr>
           </thead>
           <tbody id="tbody-recent"></tbody>
         </table>
       </div>
       <div class="table-footer">
-        <span>🔴 Filas en rojo = Código Patrimonial repetido con distinta serie</span>
+        <span>🔴 Filas en rojo = Código Patrimonial repetido</span>
         <span id="last-sync-time">Sincronización en vivo cada 6s</span>
       </div>
     </div>
   </div>
+
+  <!-- INPUT OCULTO PARA SUBIR FOTO DESDE GALERÍA -->
+  <input type="file" id="gallery-input" accept="image/*" style="display:none;" onchange="handleGalleryFile(event)" />
 
   <!-- VENTANA EMERGENTE DE CONFIRMACIÓN DE REGISTRO GUARDADO -->
   <div id="saved-modal" class="modal-overlay" onclick="closeSavedModal()">
@@ -287,6 +314,22 @@
       <button type="button" class="btn btn-green" style="width:100%;" onclick="closeSavedModal()">
         👍 CONTINUAR REGISTRANDO
       </button>
+    </div>
+  </div>
+
+  <!-- MODAL DE RESUMEN POR USUARIO Y FACULTAD / ÁREA -->
+  <div id="summary-modal" class="modal-overlay" onclick="closeSummaryModal()">
+    <div class="modal-card modal-wide" onclick="event.stopPropagation()">
+      <h3>📊 Resumen de Avance</h3>
+      <div class="summary-section">
+        <h4>👤 Por Registrador</h4>
+        <div id="summary-by-user" class="summary-list"></div>
+      </div>
+      <div class="summary-section" style="margin-top:14px;">
+        <h4>🏛️ Por Facultad / Área</h4>
+        <div id="summary-by-area" class="summary-list" style="max-height:240px; overflow-y:auto;"></div>
+      </div>
+      <button type="button" class="btn btn-blue" style="width:100%; margin-top:14px;" onclick="closeSummaryModal()">✖ Cerrar</button>
     </div>
   </div>
 
@@ -332,20 +375,37 @@
         </div>
       </div>
 
+      <div class="grid-2">
+        <div>
+          <label for="edit-estado">ESTADO FÍSICO</label>
+          <select id="edit-estado">
+            <option value="OPERATIVO">OPERATIVO</option>
+            <option value="MALOGRADO">MALOGRADO</option>
+            <option value="EN REPARACION">EN REPARACIÓN</option>
+            <option value="BAJA">BAJA</option>
+            <option value="SIN ETIQUETA">SIN ETIQUETA</option>
+          </select>
+        </div>
+        <div>
+          <label for="edit-observacion">OBSERVACIÓN</label>
+          <input type="text" id="edit-observacion" placeholder="Nota opcional..." />
+        </div>
+      </div>
+
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:16px;">
         <button type="button" class="btn btn-red" onclick="closeEditModal()">✖ Cancelar</button>
-        <button type="button" id="btn-save-edit" class="btn btn-green" onclick="submitEditRecord()">💾 Guardar Cambios</button>
+        <button type="button" id="btn-save-edit" class="btn btn-green" style="margin-top:0;" onclick="submitEditRecord()">💾 Guardar Cambios</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL DE CÁMARA EN VIVO -->
+  <!-- MODAL DE CÁMARA EN VIVO (FOTO A PANTALLA COMPLETA) -->
   <div id="camera-modal">
     <div class="cam-top-bar">
       <div class="cam-title" id="cam-title">Cámara Activa</div>
       <button type="button" id="btn-torch" class="btn-torch" onclick="toggleTorch()">🔦 Linterna OFF</button>
     </div>
-    
+
     <div class="video-wrap" id="video-wrap">
       <video id="cam-video" playsinline autoplay muted></video>
       <div class="scan-guide-bar" id="cam-guide-bar"><div class="scan-line"></div></div>
@@ -357,11 +417,11 @@
       <input type="range" id="zoom-slider" min="1" max="4" step="0.1" value="1" oninput="applyCameraZoom(this.value)" />
       <span id="zoom-val">1.0x</span>
     </div>
-    
+
     <div class="cam-hint" id="cam-hint">
       Enciende la 🔦 Linterna si está oscuro.
     </div>
-    
+
     <div class="cam-actions" id="cam-actions">
       <button type="button" class="btn btn-purple" id="btn-snap-ocr" onclick="captureFrameForOCR()">
         📸 Tomar Foto y Detectar
@@ -410,6 +470,6 @@
       }
     }
   </script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
