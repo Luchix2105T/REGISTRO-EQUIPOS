@@ -198,45 +198,110 @@ const INITIAL_PATRIMONIALS = new Set([
 ]);
 
 const SERIES_PATTERNS = [
+  // === CPUs ===
   { prefixes: ["USH709", "USH"], suggestPrefixes: ["USH709"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "USH709 + [4 car.]", equipo: "CPU", marca: "HP", models: ["PRODESK 600 G2 SFF"] },
   { prefixes: ["MXL636", "MXL637", "MXL639", "MXL63"], suggestPrefixes: ["MXL6371", "MXL6392", "MXL636"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL6371 / MXL6392 + [3 car.]", equipo: "CPU", marca: "HP", models: ["ELITEDESK 800 G2 SFF"] },
-  { prefixes: ["MXL835", "MXL930", "MXL935", "MXL936", "MXL83", "MXL93", "MXL8", "MXL9"], suggestPrefixes: ["MXL8351", "MXL9353", "MXL930", "MXL936"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL8351 / MXL9353 + [3 car.]", equipo: "CPU", marca: "HP", models: ["PRODESK 600 G4 SFF"] },
-  { prefixes: ["1CZ221", "1CZ22", "1CZ"], suggestPrefixes: ["1CZ22104"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "1CZ22104 + [2 car.]", equipo: "CPU", marca: "HP", models: ["PRODESK 400 G7 SFF"] },
-  { prefixes: ["4CE315", "4CE323", "4CE324", "4CE343", "4CE504", "4CE508", "4CE513", "4CE526", "4CE"], suggestPrefixes: ["4CE323D", "4CE513BW", "4CE526D2"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "4CE323D + [3] | 4CE513BW + [2]", equipo: "CPU", marca: "HP", models: ["PRO SFF 400 G9"] },
-  { prefixes: ["MXL439", "MXL441", "MXL4"], suggestPrefixes: ["MXL4394", "MXL4413"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL4394 / MXL4413 + [3 car.]", equipo: "CPU", marca: "HP", models: ["ELITE SFF 800 G9"] },
+  { prefixes: ["MXL8151", "MXL815"], suggestPrefixes: ["MXL8151"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL8151 + [3 car.]", equipo: "CPU", marca: "HP", models: ["ELITEDESK 800 G3 SFF"] },
+  { prefixes: ["MXL8282", "MXL828"], suggestPrefixes: ["MXL8282"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL8282 + [3 car.]", equipo: "CPU", marca: "HP", models: ["PRODESK 400 G5 SFF"] },
+  { prefixes: ["MXL835", "MXL930", "MXL935", "MXL936", "MXL83", "MXL93"], suggestPrefixes: ["MXL8351", "MXL9303", "MXL9353"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL8351 / MXL9303 + [3 car.]", equipo: "CPU", marca: "HP", models: ["PRODESK 600 G4 SFF"] },
+  { prefixes: ["MXL3461", "MXL346"], suggestPrefixes: ["MXL3461"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL3461 + [3 car.]", equipo: "CPU", marca: "HP", models: ["PRODESK 600 G1 SFF"] },
+  { prefixes: ["MXL2012", "MXL201"], suggestPrefixes: ["MXL2012"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL2012 + [3 car.]", equipo: "CPU", marca: "HP", models: ["PRO 3400 SERIES MT"] },
+  { prefixes: ["MXJ8180", "MXJ818"], suggestPrefixes: ["MXJ8180"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXJ8180 + [3 car.]", equipo: "CPU", marca: "HP", models: ["COMPAQ DC5750"] },
+  { prefixes: ["1CZ119", "1CZ221", "1CZ"], suggestPrefixes: ["1CZ11909", "1CZ22104"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "1CZ11909 / 1CZ22104 + [2 car.]", equipo: "CPU", marca: "HP", models: ["PRODESK 400 G7 SFF"] },
+  { prefixes: ["4CE251", "4CE315", "4CE323", "4CE324", "4CE343", "4CE437", "4CE504", "4CE508", "4CE513", "4CE522", "4CE526", "4CE"], suggestPrefixes: ["4CE513BW", "4CE526D2", "4CE522BM", "4CE437BN", "4CE504BB", "4CE323D"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "4CE513BW / 4CE526D2 + [2 car.]", equipo: "CPU", marca: "HP", models: ["PRO SFF 400 G9"] },
+  { prefixes: ["MXL439", "MXL441", "MXL4"], suggestPrefixes: ["MXL4413", "MXL4394"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "MXL4413 / MXL4394 + [3 car.]", equipo: "CPU", marca: "HP", models: ["ELITE SFF 800 G9"] },
   { prefixes: ["1W6M"], suggestPrefixes: ["1W6MXG2"], minLen: 7, maxLen: 7, expectedLen: "7 car.", templateHint: "1W6MXG2", equipo: "CPU", marca: "DELL", models: ["OPTIPLEX 7040/7050 SFF (D11S)"] },
-  { prefixes: ["MJ01", "WJ01"], suggestPrefixes: ["MJ01A", "WJ01A"], minLen: 8, maxLen: 8, expectedLen: "8 car.", templateHint: "MJ01A + [3 car.]", equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73"] },
+  { prefixes: ["8D8"], suggestPrefixes: ["8D8MHQ2", "8D8JHQ2"], minLen: 7, maxLen: 7, expectedLen: "7 car.", templateHint: "8D8 + [4 car.]", equipo: "CPU", marca: "DELL", models: ["OPTIPLEX XE2"] },
+  { prefixes: ["MJ01", "WJ01"], suggestPrefixes: ["MJ01FSC", "WJ01FSC"], minLen: 8, maxLen: 8, expectedLen: "8 car.", templateHint: "MJ01 + [4 car.]", equipo: "CPU", marca: "LENOVO", models: ["THINKCENTRE M73"] },
+
+  // === LAPTOPS ===
+  { prefixes: ["PF-2N", "PF-2B", "PF-2"], suggestPrefixes: ["PF-2N1", "PF-2N2", "PF-2N4"], minLen: 9, maxLen: 9, expectedLen: "9 car.", templateHint: "PF-2N + [4 car.]", equipo: "LAPTOP", marca: "LENOVO", models: ["THINKPAD L14 GEN1"] },
+  { prefixes: ["5CG538", "5CG544", "5CG5"], suggestPrefixes: ["5CG5384", "5CG5440"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "5CG5384 / 5CG5440 + [3 car.]", equipo: "LAPTOP", marca: "HP", models: ["HP 240 G4"] },
+  { prefixes: ["5CG819", "5CG8"], suggestPrefixes: ["5CG8196"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "5CG8196 + [3 car.]", equipo: "LAPTOP", marca: "HP", models: ["PROBOOK 650 G3"] },
+  { prefixes: ["CND9313", "CND931"], suggestPrefixes: ["CND9313"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CND9313 + [3 car.]", equipo: "LAPTOP", marca: "HP", models: ["HP 15-DA0029LA"] },
+
+  // === MONITORES ===
   { prefixes: ["3CQ534", "3CQ53"], suggestPrefixes: ["3CQ5340KGS"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "3CQ5340KGS", equipo: "MONITOR", marca: "HP", models: ["PRODISPLAY P17A"] },
   { prefixes: ["3CQ603", "3CQ607", "3CQ60"], suggestPrefixes: ["3CQ60702", "3CQ60326NM"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "3CQ60702 + [2 car.]", equipo: "MONITOR", marca: "HP", models: ["V241P"] },
-  { prefixes: ["CNK805", "CNK"], suggestPrefixes: ["CNK805098S"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNK805098S", equipo: "MONITOR", marca: "HP", models: ["P223"] },
+  { prefixes: ["6CM805", "6CM8"], suggestPrefixes: ["6CM8051"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "6CM8051 + [3 car.]", equipo: "MONITOR", marca: "HP", models: ["V203P"] },
+  { prefixes: ["CNK805"], suggestPrefixes: ["CNK805098S"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNK805098S", equipo: "MONITOR", marca: "HP", models: ["P223"] },
+  { prefixes: ["CNK7501", "CNK750"], suggestPrefixes: ["CNK7501"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNK7501 + [3 car.]", equipo: "MONITOR", marca: "HP", models: ["V244H"] },
+  { prefixes: ["CNC146R", "CNC146"], suggestPrefixes: ["CNC146R"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNC146R + [3 car.]", equipo: "MONITOR", marca: "HP", models: ["S1933"] },
+  { prefixes: ["CNC325P", "CNC325"], suggestPrefixes: ["CNC325P"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNC325P + [3 car.]", equipo: "MONITOR", marca: "HP", models: ["HSTND-3481-A"] },
   { prefixes: ["3CQ8261", "3CQB261", "3CQ826", "3CQ8"], suggestPrefixes: ["3CQ8261K"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "3CQ8261K + [2 car.]", equipo: "MONITOR", marca: "HP", models: ["ELITEDISPLAY E233"] },
-  { prefixes: ["CNC822", "CNC837", "CNC8"], suggestPrefixes: ["CNC83718", "CNC83719"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNC83718 / CNC83719 + [2 car.]", equipo: "MONITOR", marca: "HP", models: ["V214A"] },
+  { prefixes: ["CNC8371", "CNC8372", "CNC837"], suggestPrefixes: ["CNC83718", "CNC83719", "CNC8372"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNC83718 / CNC83719 + [2 car.]", equipo: "MONITOR", marca: "HP", models: ["E233"] },
+  { prefixes: ["CNC8222", "CNC822", "CNC82"], suggestPrefixes: ["CNC8222"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNC8222 + [3 car.]", equipo: "MONITOR", marca: "HP", models: ["V214A"] },
+  { prefixes: ["3CM1122", "3CM112"], suggestPrefixes: ["3CM1122L", "3CM1122R"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "3CM1122 + [3 car.]", equipo: "MONITOR", marca: "HP", models: ["P22H G4"] },
   { prefixes: ["3CM226"], suggestPrefixes: ["3CM2262PZ"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "3CM2262PZ + [1 car.]", equipo: "MONITOR", marca: "HP", models: ["P24 G4"] },
-  { prefixes: ["3CM246", "3CM314", "3CM321", "3CM333", "3CM"], suggestPrefixes: ["3CM2460J", "3CM32114"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "3CM2460J / 3CM32114 + [2 car.]", equipo: "MONITOR", marca: "HP", models: ["P24 G5 FHD (HSD-0131-K)"] },
+  { prefixes: ["3CM246", "3CM314", "3CM321", "3CM333", "3CM"], suggestPrefixes: ["3CM2460J", "3CM3140", "3CM32114"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "3CM2460J / 3CM3140 + [2 car.]", equipo: "MONITOR", marca: "HP", models: ["P24 G5 FHD (HSD-0131-K)"] },
   { prefixes: ["CNC450", "CNC451", "CNC502", "CNC45", "CNC50"], suggestPrefixes: ["CNC45002", "CNC4510P", "CNC50222", "CNC50223"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CNC45002 / CNC50222 + [2 car.]", equipo: "MONITOR", marca: "HP", models: ["SERIES 5 PRO 527PU"] },
   { prefixes: ["1C63D0MAR3LAVVM6", "1C63D", "1C63"], suggestPrefixes: ["1C63D0MAR3LAVVM6"], minLen: 20, maxLen: 20, expectedLen: "20 car.", templateHint: "1C63D0MAR3LAVVM6 + [4 núm.]", equipo: "MONITOR", marca: "LENOVO", models: ["THINKVISION E24-28"] },
   { prefixes: ["1S63D0MAR3LAVVM6", "1S63D", "1S63"], suggestPrefixes: ["1S63D0MAR3LAVVM6"], minLen: 20, maxLen: 20, expectedLen: "20 car.", templateHint: "1S63D0MAR3LAVVM6 + [4 núm.]", equipo: "MONITOR", marca: "LENOVO", models: ["THINKVISION E24-29"] },
-  { prefixes: ["V9-0DW1", "V9-0DW2", "V9-0DW", "V9-", "Y9-", "63DCKAR"], suggestPrefixes: ["V9-0DW1", "V9-0DW2"], minLen: 9, maxLen: 9, expectedLen: "9 car.", templateHint: "V9-0DW1 / V9-0DW2 + [2 car.]", equipo: "MONITOR", marca: "LENOVO", models: ["C24-40"] },
+  { prefixes: ["VTS37", "VTS"], suggestPrefixes: ["VTS37"], minLen: 8, maxLen: 8, expectedLen: "8 car.", templateHint: "VTS37 + [3 núm.]", equipo: "MONITOR", marca: "LENOVO", models: ["THINKVISION T24V-30"] },
+  { prefixes: ["V5285", "V5286", "V528"], suggestPrefixes: ["V5285", "V5286"], minLen: 8, maxLen: 8, expectedLen: "8 car.", templateHint: "V5285 / V5286 + [3 núm.]", equipo: "MONITOR", marca: "LENOVO", models: ["LT2013SWA"] },
+  { prefixes: ["V9-0DW1", "V9-0DW2", "V9-0DW", "V9-"], suggestPrefixes: ["V9-0DW1", "V9-0DW2"], minLen: 9, maxLen: 9, expectedLen: "9 car.", templateHint: "V9-0DW1 / V9-0DW2 + [2 car.]", equipo: "MONITOR", marca: "LENOVO", models: ["C24-40"] },
+  { prefixes: ["V90DW1", "V90DW2", "V90DX1", "V90D"], suggestPrefixes: ["V90DW1", "V90DW2"], minLen: 8, maxLen: 8, expectedLen: "8 car.", templateHint: "V90DW1 / V90DW2 + [2 car.]", equipo: "MONITOR", marca: "LENOVO", models: ["C24-40"] },
   { prefixes: ["0WUXHNAY3", "0WUXHNAY4", "0WUXHNAY5", "0WUXHNAY6", "0WUX", "OWUX"], suggestPrefixes: ["0WUXHNAY400", "0WUXHNAY500", "0WUXHNAY600"], minLen: 15, maxLen: 15, expectedLen: "15 car.", templateHint: "0WUXHNAY + [3 lote] + [4 car.]", equipo: "MONITOR", marca: "SAMSUNG", models: ["S24D400GAL"] },
+  { prefixes: ["ZZSXH4Z", "ZZSX"], suggestPrefixes: ["ZZSXH4ZH"], minLen: 15, maxLen: 15, expectedLen: "15 car.", templateHint: "ZZSXH4Z + [8 car.]", equipo: "MONITOR", marca: "SAMSUNG", models: ["LS22F350FHLXPE"] },
+
+  // === TECLADOS ===
+  { prefixes: ["BEXJL0BTJC", "BKJL0BTJC"], suggestPrefixes: ["BEXJL0BTJC"], minLen: 14, maxLen: 14, expectedLen: "14 car.", templateHint: "BEXJL0BTJC + [4 car.]", equipo: "TECLADO", marca: "HP", models: ["KBAR211"] },
+  { prefixes: ["BEXJL0B5Y", "BECJL0B5Y", "BEXJL0BVB", "BEXJL0B"], suggestPrefixes: ["BEXJL0B5YB2"], minLen: 14, maxLen: 14, expectedLen: "14 car.", templateHint: "BEXJL0B5YB2 + [3 car.]", equipo: "TECLADO", marca: "HP", models: ["KU-1469"] },
+  { prefixes: ["7CL117", "7CL120", "7CL317", "BJRNH0B9HF"], suggestPrefixes: ["7CL11706", "7CL12000", "BJRNH0B9HF"], minLen: 10, maxLen: 14, expectedLen: "10 o 14 car.", templateHint: "7CL11706 / 7CL12000 + [2 car.]", equipo: "TECLADO", marca: "HP", models: ["HSA-C001K"] },
+  { prefixes: ["BKTAR0AWY", "9CT517"], suggestPrefixes: ["BKTAR0AWYKWD", "9CT5170"], minLen: 10, maxLen: 14, expectedLen: "10 o 14 car.", templateHint: "BKTAR0AWYKWD + [2 car.]", equipo: "TECLADO", marca: "HP", models: ["TPA-D005K"] },
+  { prefixes: ["BKTAR0DTJJ", "BKTAR0D42K", "9CP410"], suggestPrefixes: ["BKTAR0DTJJ9", "9CP410P"], minLen: 10, maxLen: 14, expectedLen: "10 o 14 car.", templateHint: "BKTAR0DTJJ9 + [3 car.]", equipo: "TECLADO", marca: "HP", models: ["TPA-P001K"] },
+  { prefixes: ["BKTAR0CCPK", "BKTAR0CCPI", "BKTAR0CCPJ", "BKTAR0CCP"], suggestPrefixes: ["BKTAR0CCPK05", "BKTAR0CCPKQ"], minLen: 14, maxLen: 14, expectedLen: "14 car.", templateHint: "BKTAR0CCPK05 + [2 car.]", equipo: "TECLADO", marca: "HP", models: ["HP 125 (TPA-P001K / TPA-D005K)"] },
+  { prefixes: ["BAUDU0", "BAUDU"], suggestPrefixes: ["BAUDU0HVBY4"], minLen: 14, maxLen: 14, expectedLen: "14 car.", templateHint: "BAUDU0HVBY4 + [3 car.]", equipo: "TECLADO", marca: "HP", models: ["KB-0316"] },
+  { prefixes: ["BDMEP0", "BDMEP"], suggestPrefixes: ["BDMEP0CVB5K"], minLen: 14, maxLen: 14, expectedLen: "14 car.", templateHint: "BDMEP0 + [8 car.]", equipo: "TECLADO", marca: "HP", models: ["KB-1156"] },
   { prefixes: ["55F01", "55F04", "55S06"], suggestPrefixes: ["55F04", "55F01", "55S06"], suffixAnchor: "A00", minLen: 11, maxLen: 13, expectedLen: "11 o 13 car.", templateHint: "55F04 + [3 car.] + A00", equipo: "TECLADO", marca: "DELL", models: ["KB216 (KB216T)"] },
+
+  // === IMPRESORAS Y ESCÁNERES ===
+  { prefixes: ["XBJZ"], suggestPrefixes: ["XBJZ04"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "XBJZ + [6 núm.]", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO WF-5890"] },
+  { prefixes: ["XCRC"], suggestPrefixes: ["XCRC00"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "XCRC00 + [4 núm.]", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO WF-C5891"] },
+  { prefixes: ["XCVD"], suggestPrefixes: ["XCVD00"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "XCVD00 + [4 núm.]", equipo: "IMPRESORA", marca: "EPSON", models: ["WORKFORCE PRO EM-C8100"] },
+  { prefixes: ["XBBX"], suggestPrefixes: ["XBBX02"], minLen: 11, maxLen: 11, expectedLen: "11 car.", templateHint: "XBBX + [7 núm.]", equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L5590"] },
+  { prefixes: ["X6QL"], suggestPrefixes: ["X6QL03"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "X6QL03 + [4 núm.]", equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L14150"] },
+  { prefixes: ["X4ET"], suggestPrefixes: ["X4ET00"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "X4ET00 + [4 núm.]", equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L6171"] },
+  { prefixes: ["W9AY"], suggestPrefixes: ["W9AY01"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "W9AY + [6 núm.]", equipo: "IMPRESORA", marca: "EPSON", models: ["ECOTANK L575"] },
+  { prefixes: ["746524"], suggestPrefixes: ["746524"], minLen: 13, maxLen: 13, expectedLen: "13 car.", templateHint: "746524 + [7 car.]", equipo: "IMPRESORA", marca: "LEXMARK", models: ["MX826"] },
+  { prefixes: ["CLAC"], suggestPrefixes: ["CLAC00"], minLen: 10, maxLen: 10, expectedLen: "10 car.", templateHint: "CLAC + [6 núm.]", equipo: "ESCANER", marca: "RICOH", models: ["FI-8950"] },
+
+  // === PROYECTORES ===
+  { prefixes: ["X28E8", "X28E9", "X28ES", "X28E"], suggestPrefixes: ["X28E8900", "X28E9300"], minLen: 11, maxLen: 11, expectedLen: "11 car.", templateHint: "X28E9300 + [3 núm.]", equipo: "PROYECTOR", marca: "EPSON", models: ["BL 695WI+"] },
+  { prefixes: ["QTUF"], suggestPrefixes: ["QTUF250", "QTUF260"], minLen: 11, maxLen: 12, expectedLen: "11 car.", templateHint: "QTUF + [6 núm.] + L", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 485WI+"] },
+  { prefixes: ["QUEF", "QEF2"], suggestPrefixes: ["QUEF2X0", "QUEF290"], minLen: 10, maxLen: 11, expectedLen: "11 car.", templateHint: "QUEF + [6 car.] + L", equipo: "PROYECTOR", marca: "EPSON", models: ["BL 475 WI+"] },
+  { prefixes: ["X8B419", "X8B4"], suggestPrefixes: ["X8B41900"], minLen: 11, maxLen: 11, expectedLen: "11 car.", templateHint: "X8B41900 + [3 núm.]", equipo: "PROYECTOR", marca: "EPSON", models: ["POWERLITE X49"] },
+  { prefixes: ["UHWK"], suggestPrefixes: ["UHWK4900", "UHWK5800", "UHWK6800"], minLen: 11, maxLen: 11, expectedLen: "11 car.", templateHint: "UHWK + [7 núm.]", equipo: "PROYECTOR", marca: "EPSON", models: ["BRIGHTLINK 585WI+"] },
+
+  // === UPS Y ESTABILIZADORES ===
   { prefixes: ["EL4325100", "EL4325200", "EL432", "EL43"], suggestPrefixes: ["EL4325100", "EL4325200"], minLen: 12, maxLen: 12, expectedLen: "12 car.", templateHint: "EL4325100 + [3 núm.]", equipo: "UPS", marca: "@FASE", models: ["UPS AUR-650-LCD-USB"] },
   { prefixes: ["EL6324B0", "EL632510", "EL632520", "EL632", "EL63"], suggestPrefixes: ["EL6324B0", "EL632510", "EL632520"], minLen: 12, maxLen: 12, expectedLen: "12 car.", templateHint: "EL6324B0 / EL632510 + [4 núm.]", equipo: "UPS", marca: "@FASE", models: ["UPS AUR-1000-LCD-USB"] },
   { prefixes: ["2208"], suggestPrefixes: ["2208"], minLen: 8, maxLen: 8, expectedLen: "8 car.", templateHint: "2208 + [4 núm.]", equipo: "ESTABILIZADOR", marca: "@FASE", models: ["ESTABILIZADOR FXE-10"] },
-  { prefixes: ["1305"], suggestPrefixes: ["1305"], minLen: 8, maxLen: 8, expectedLen: "8 car.", templateHint: "1305 + [4 núm.]", equipo: "ESTABILIZADOR", marca: "@FASE", models: ["ESTABILIZADOR FES10"] }
+  { prefixes: ["1305", "1406", "1010", "2112", "8015", "8016"], suggestPrefixes: ["140602", "211260"], minLen: 7, maxLen: 8, expectedLen: "7-8 car.", templateHint: "1406 / 2112 + [4 núm.]", equipo: "ESTABILIZADOR", marca: "@FASE", models: ["ESTABILIZADOR FES10"] }
 ];
 
 const MODEL_SERIAL_LENGTHS = {
+  "PRODESK 600 G1 SFF": { min: 10, max: 10, label: "10 car." },
   "PRODESK 600 G2 SFF": { min: 10, max: 10, label: "10 car." },
   "ELITEDESK 800 G2 SFF": { min: 10, max: 10, label: "10 car." },
+  "ELITEDESK 800 G3 SFF": { min: 10, max: 10, label: "10 car." },
+  "PRODESK 400 G5 SFF": { min: 10, max: 10, label: "10 car." },
   "PRODESK 600 G4 SFF": { min: 10, max: 10, label: "10 car." },
   "PRODESK 400 G7 SFF": { min: 10, max: 10, label: "10 car." },
   "PRO SFF 400 G9": { min: 10, max: 10, label: "10 car." },
   "ELITE SFF 800 G9": { min: 10, max: 10, label: "10 car." },
   "OPTIPLEX 7040/7050 SFF (D11S)": { min: 7, max: 7, label: "7 car." },
+  "OPTIPLEX XE2": { min: 7, max: 7, label: "7 car." },
+  "V214A": { min: 10, max: 10, label: "10 car." },
+  "E233": { min: 10, max: 10, label: "10 car." },
+  "P22H G4": { min: 10, max: 10, label: "10 car." },
+  "P24 G5 FHD (HSD-0131-K)": { min: 10, max: 10, label: "10 car." },
   "S24D400GAL": { min: 15, max: 15, label: "15 car." },
+  "LS22F350FHLXPE": { min: 15, max: 15, label: "15 car." },
   "THINKVISION E24-28": { min: 20, max: 20, label: "20 car." },
   "THINKVISION E24-29": { min: 20, max: 20, label: "20 car." },
-  "C24-40": { min: 9, max: 9, label: "9 car." },
+  "THINKVISION T24V-30": { min: 8, max: 8, label: "8 car." },
+  "C24-40": { min: 8, max: 9, label: "8-9 car." },
   "UPS AUR-650-LCD-USB": { min: 12, max: 12, label: "12 car." },
   "UPS AUR-1000-LCD-USB": { min: 12, max: 12, label: "12 car." }
 };
@@ -615,8 +680,14 @@ function onSerieInput() {
   const inp = document.getElementById("serie");
   let clean = sanitizeCode(inp.value);
 
+  // Correcciones automáticas de OCR/digitación
   if (clean.startsWith("OWUX")) clean = "0WUX" + clean.slice(4);
   else if (clean.startsWith("Y9-")) clean = "V9-" + clean.slice(3);
+  else if (clean.startsWith("63DCKAR6WW")) clean = clean.slice(10); // quita MTM de Lenovo C24-40
+  else if (clean.startsWith("ELL432")) clean = "EL432" + clean.slice(6); // quita L extra
+  else if (clean.startsWith("LE432")) clean = "EL432" + clean.slice(5); // corrige LE -> EL
+  else if (clean.startsWith("4CEE")) clean = "4CE" + clean.slice(4); // quita E extra
+  else if (clean.startsWith("BXJL")) clean = "BEXJL" + clean.slice(4); // agrega E faltante en KU-1469
 
   const matchedRule = !EMPTY_CODE_TOKENS.has(clean) ? findBestSeriesRule(clean) : null;
   if (matchedRule && matchedRule.maxLen) {
