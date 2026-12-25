@@ -6,6 +6,12 @@ let availableUsers = [
   { name: "DAMIAN", role: "editor" },
   { name: "ANGELES", role: "editor" },
   { name: "FERNANDO", role: "editor" },
+  { name: "JOHAN", role: "editor" },
+  { name: "JEANCARLOS", role: "editor" },
+  { name: "HUGO", role: "editor" },
+  { name: "BENJAMIN", role: "editor" },
+  { name: "ERICK", role: "editor" },
+  { name: "LORENZO", role: "editor" },
   { name: "SUPERVISOR", role: "readonly" }
 ];
 
